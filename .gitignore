@@ -17,4 +17,4 @@ xcuserdata/
 *.key
 *.p12
 *.mobileprovision
-docs/
+docs/design/
