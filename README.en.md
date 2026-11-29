@@ -24,7 +24,7 @@ Screenshots use demo data.
 
 - **Two themes:** a purple quota ring in the quiet panel and a green horizontal gauge in the data panel. Settings use the selected theme's accent. Both themes support system, light, and dark appearance.
 - **Limits and reset times:** the menu bar shows the remaining 5-hour allowance, falling back to the weekly window when needed. The panel shows the windows returned for your account. You can customize the available, low-quota, and waiting-for-reset messages.
-- **Today's details:** incremental reads of local token counters every 5 seconds, with input, output, cached input, and model details.
+- **Today's details:** incremental reads of local token counters every 5 seconds, with input, output, cached input, and model details. *Used today* tracks quota from local midnight on your Mac and updates with each quota refresh. Click the percentage to see how much you used before and after a reset card.
 - **Account history:** daily, weekly, monthly, and yearly token totals from the official account endpoints, including other devices and cloud tasks. Model names, Fast labels, and usage shares appear when the response supports them.
 - **Activity:** yesterday, the last 7 days, this month, a 120-day heatmap, and account-provided lifetime tokens, streaks, and longest single task.
 - **Reset cards:** the official available count and each available card's expiry date and time, sorted by expiry. Cards are read-only; the app does not redeem them.
@@ -58,7 +58,7 @@ Release builds offer Check for Updates under About & Updates and scheduled check
 | Reset cards | `rateLimitResetCredits` from `account/rateLimits/read`. The badge uses `availableCount`; each expiry comes from the available-card details. If details are missing, the app keeps the official count and shows a notice. |
 | Credits balance | Official Credits, converted for display at a fixed `1 Credit = US$0.04`. This is separate from token-based API costs. |
 
-Today and account history share **UTC day boundaries** to avoid overlapping local “today” with account “yesterday.” Weeks run Monday through Sunday in UTC. Quota resets and card expiry times use your Mac's current time zone. Historical totals use only the account response, including any data for today; local live counts are never added to them.
+Today’s token counts and account token history share **UTC day boundaries** to avoid overlapping local “today” with account “yesterday.” Weeks run Monday through Sunday in UTC. Quota resets and card expiry times use your Mac's current time zone. Historical totals use only the account response, including any data for today; local live counts are never added to them.
 
 API cost calculations and their settings have been removed. API key or Amazon Bedrock sign-ins may not expose ChatGPT account limits, model history, or reset cards. Account responses may arrive late or omit fields. Failed refreshes retain the last successful data; an initial failure offers a retry.
 
@@ -70,7 +70,7 @@ Settings, local counters, and log read positions are stored in:
 ~/Library/Application Support/CodexMeter/meter.sqlite
 ```
 
-SQLite uses WAL and transactions. Account limits, history, and model results are cached only in memory. The app extracts usage counters from logs without storing or uploading conversation text.
+SQLite uses WAL and transactions. The app saves the day’s quota readings locally by account so it can resume after a restart. Full account snapshots, token history, and model results stay in memory. The app extracts usage counters from logs without storing or uploading conversation text.
 
 Model-history requests use the existing ChatGPT sign-in from `$CODEX_HOME/auth.json` (default: `~/.codex/auth.json`). After checking the account identity, the app sends the request to `chatgpt.com`. Access tokens are not written to the app database or logs.
 

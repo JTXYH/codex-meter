@@ -24,7 +24,7 @@ Las capturas usan datos de demostración.
 
 - **Dos temas:** un anillo morado en el panel ligero y una escala horizontal verde en el panel de datos. Los ajustes adoptan el color de acento del tema. Ambos admiten apariencia del sistema, clara y oscura.
 - **Cuota y restablecimiento:** la barra de menús prioriza la cuota restante de 5 horas y usa la semanal cuando es la única disponible. El panel muestra los periodos y las horas de restablecimiento que devuelve la cuenta. Puedes personalizar los mensajes de uso disponible, cuota baja y espera de restablecimiento.
-- **Detalle de hoy:** lectura incremental de contadores locales cada 5 segundos, con entrada, salida, entrada en caché y detalle por modelo.
+- **Detalle de hoy:** lectura incremental de contadores locales cada 5 segundos, con entrada, salida, entrada en caché y detalle por modelo. *Uso de hoy* acumula el consumo desde la medianoche local del Mac y se actualiza al consultar la cuota. Haz clic en el porcentaje para ver cuánto consumiste antes y después de usar una tarjeta de restablecimiento.
 - **Historial de la cuenta:** totales diarios, semanales, mensuales y anuales de tokens desde los endpoints oficiales de la cuenta, incluidos otros dispositivos y tareas en la nube. Muestra nombres de modelos, etiquetas Fast y porcentajes de uso cuando los datos lo permiten.
 - **Actividad:** ayer, los últimos 7 días, el mes actual, un mapa de calor de 120 días y los tokens acumulados, rachas y tarea individual más larga que proporciona la cuenta.
 - **Tarjetas de restablecimiento:** cantidad disponible y fecha y hora de caducidad de cada tarjeta, obtenidas del endpoint oficial y ordenadas por caducidad. Son de solo lectura; la aplicación no canjea tarjetas ni restablece cuotas.
@@ -58,7 +58,7 @@ Las versiones de distribución permiten buscar actualizaciones en Acerca de y ac
 | Tarjetas de restablecimiento | `rateLimitResetCredits` de `account/rateLimits/read`. La cantidad usa `availableCount`; las caducidades proceden del detalle de tarjetas disponibles. Si falta el detalle, se conserva la cantidad oficial y se muestra un aviso. |
 | Saldo de Credits | Credits oficiales convertidos para su visualización a una tasa fija de `1 Credit = US$0.04`. Es independiente del coste de API calculado por tokens. |
 
-Hoy y el historial comparten **límites de día en UTC** para evitar que el «hoy» local se solape con el «ayer» de la cuenta. Las semanas van de lunes a domingo en UTC. Los restablecimientos y las caducidades se muestran en la zona horaria actual del Mac. Los totales históricos, incluido cualquier dato de hoy, solo usan la respuesta de la cuenta; nunca se les suman los contadores locales en tiempo real.
+Los recuentos de tokens de hoy y del historial comparten **límites de día en UTC** para evitar que el «hoy» local se solape con el «ayer» de la cuenta. Las semanas van de lunes a domingo en UTC. Los restablecimientos y las caducidades se muestran en la zona horaria actual del Mac. Los totales históricos, incluido cualquier dato de hoy, solo usan la respuesta de la cuenta; nunca se les suman los contadores locales en tiempo real.
 
 Se han eliminado el cálculo de costes de API y sus ajustes. Las sesiones con API key o Amazon Bedrock pueden no ofrecer cuotas de ChatGPT, historial de modelos o tarjetas. Las respuestas también pueden llegar con retraso o sin algunos campos. Si una actualización falla, se conservan los últimos datos válidos; si falla la primera carga, se ofrece reintentar.
 
@@ -70,7 +70,7 @@ Los ajustes, contadores locales y posiciones de lectura se guardan en:
 ~/Library/Application Support/CodexMeter/meter.sqlite
 ```
 
-SQLite utiliza WAL y transacciones. Las cuotas, el historial y los resultados de modelos solo se mantienen en memoria. La aplicación extrae contadores de uso de los registros sin guardar ni subir el texto de las conversaciones.
+SQLite utiliza WAL y transacciones. La aplicación guarda en el Mac las lecturas de cuota del día por cuenta para continuar el cálculo al reiniciarse. Las respuestas completas de la cuenta, el historial de tokens y los resultados de modelos solo se mantienen en memoria. La aplicación extrae contadores de uso de los registros sin guardar ni subir el texto de las conversaciones.
 
 Las peticiones de modelos usan la sesión existente de ChatGPT en `$CODEX_HOME/auth.json` (por defecto, `~/.codex/auth.json`). Tras comprobar la identidad de la cuenta, se envían a `chatgpt.com`. Los tokens de acceso no se guardan en la base de datos ni en los registros de la aplicación.
 

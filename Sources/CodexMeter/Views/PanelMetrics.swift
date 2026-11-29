@@ -74,3 +74,27 @@ struct PanelCardHeading: View {
 struct PanelRule: View {
     var body: some View { Rectangle().fill(Color.meterBorder).frame(height: 1) }
 }
+
+struct TodayDetailMetric: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title).meterText(.detail, size: 10).foregroundStyle(Color.meterSecondary)
+                .lineLimit(1).minimumScaleFactor(0.65).frame(minHeight: 15)
+            Text(value).meterText(.value, size: 13, weight: .semibold).foregroundStyle(Color.meterPrimary)
+                .lineLimit(1).minimumScaleFactor(0.7).frame(minHeight: 19.5)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension View {
+    func todayMetricColumn(first: Bool = false) -> some View {
+        padding(.leading, first ? 0 : 10)
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .leading) {
+                if !first { Rectangle().fill(Color.meterBorder).frame(width: 1) }
+            }
+    }
+}

@@ -344,7 +344,7 @@ struct FixedLocalUsageLoader: LocalTokenUsageLoading {
     func usage(at now: Date) async -> LocalTokenUsageSnapshot { value }
 }
 
-private final class SequencedUsageLoader: CodexUsageLoading {
+final class SequencedUsageLoader: CodexUsageLoading {
     private var results: [Result<CodexUsageSnapshot, Error>]
 
     init(results: [Result<CodexUsageSnapshot, Error>]) {

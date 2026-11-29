@@ -149,6 +149,7 @@ struct DataSettingsView: View {
         guard let oldest = info?.oldest, let newest = info?.newest else { return storageText(.empty) }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = UsageCalendar.calendar.timeZone
         formatter.dateFormat = "yyyy/MM/dd"
         return "\(formatter.string(from: oldest)) – \(formatter.string(from: newest))"
     }
@@ -183,6 +184,7 @@ struct DataSettingsView: View {
         defer { isWorking = false }
         do {
             try await Task.detached(priority: .utility) { try database.cleanUsage(before: cutoff) }.value
+            store.didCleanUsage(before: cutoff)
             await store.refreshLocalUsage()
             await refreshInfo()
             message = storageText(.success)

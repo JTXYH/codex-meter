@@ -128,18 +128,15 @@ struct TokenActivityCard: View {
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.meterTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.meterFontSizes) private var fontSizes
     @State private var modelsExpanded = true
+    @State private var quotaExpanded = false
     private var usage: LocalTokenUsage? { store.hasLoadedLocalTodayUsage ? store.localTodayUsage : nil }
     var body: some View {
         let rows = store.modelUsage(.day, containing: Date())
         PanelCard {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(L10n.text(.todayDetails, language: settings.language)).meterText(.title, size: 13, weight: .semibold)
-                        UsageDayIndicator(date: Date())
-                    }
+                    Text(L10n.text(.todayDetails, language: settings.language)).meterText(.title, size: 13, weight: .semibold)
                     Spacer()
                     HStack(spacing: 5) {
                         Circle().fill(Color.meterSuccess).frame(width: 5, height: 5)
@@ -148,24 +145,22 @@ struct TokenActivityCard: View {
                     }
                 }.frame(minHeight: 19.5).padding(.bottom, theme.isInstrument ? 13 : 17)
                 VStack(alignment: .leading, spacing: 8) {
-                    detailLabel(RedesignL10n.text(.todayTokens, language: settings.language))
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        detailLabel(RedesignL10n.text(.todayTokens, language: settings.language))
+                        UsageDayIndicator(date: Date())
+                    }
                     PanelTokenNumber(value: usage?.totalTokens, size: theme.isInstrument ? 25 : 28, unitSize: 17, spacing: 3)
                         .frame(minHeight: theme.isInstrument ? 32 : 35)
                 }.padding(.bottom, 16)
                 PanelRule()
-                GeometryReader { geometry in
-                    let width = (geometry.size.width - 16) / 3
-                    HStack(alignment: .top, spacing: 8) {
-                        tokenDetail(.input, value: usage?.inputTokens).frame(width: width)
-                        tokenDetail(.output, value: usage?.outputTokens)
-                            .padding(.leading, 13).frame(width: width)
-                            .overlay(alignment: .leading) { Rectangle().fill(Color.meterBorder).frame(width: 1) }
-                        tokenDetail(.cached, value: usage?.cachedInputTokens)
-                            .padding(.leading, 13).frame(width: width)
-                            .overlay(alignment: .leading) { Rectangle().fill(Color.meterBorder).frame(width: 1) }
-                    }
-                }.frame(height: 15 * CGFloat(fontSizes.detail / 10) + 5 + 19.5 * CGFloat(fontSizes.value / 16)).padding(.vertical, 12)
+                HStack(alignment: .top, spacing: 0) {
+                    tokenDetail(.input, value: usage?.inputTokens).todayMetricColumn(first: true)
+                    tokenDetail(.output, value: usage?.outputTokens).todayMetricColumn()
+                    tokenDetail(.cached, value: usage?.cachedInputTokens).todayMetricColumn()
+                    DailyQuotaMetric(usage: store.dailyQuota, expanded: $quotaExpanded).todayMetricColumn()
+                }.padding(.vertical, 12)
                 PanelRule()
+                if quotaExpanded { DailyQuotaDetails(usage: store.dailyQuota) }
                 Button {
                     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) { modelsExpanded.toggle() }
                 } label: {
@@ -189,11 +184,8 @@ struct TokenActivityCard: View {
         Text(value).meterText(.detail, size: 10).foregroundStyle(Color.meterSecondary).frame(minHeight: 15)
     }
     private func tokenDetail(_ key: RedesignL10n.Key, value: Int64?) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            detailLabel(RedesignL10n.text(key, language: settings.language))
-            Text(PanelTokenAmount(value, language: settings.language).text)
-                .meterText(.value, size: 13, weight: .semibold).lineLimit(1).minimumScaleFactor(0.7).frame(minHeight: 19.5)
-        }.frame(maxWidth: .infinity, alignment: .leading)
+        TodayDetailMetric(title: RedesignL10n.text(key, language: settings.language),
+                          value: PanelTokenAmount(value, language: settings.language).text)
     }
 }
 

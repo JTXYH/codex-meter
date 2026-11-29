@@ -36,7 +36,7 @@ struct PanelContentView: View {
                 Group {
                     if section == .pacificClock {
                         PacificClockCard(isPresented: isPresented)
-                    } else if section == .tokenActivity, store.hasLoadedLocalTodayUsage {
+                    } else if section == .tokenActivity, store.hasLoadedLocalTodayUsage || store.dailyQuota != nil {
                         TokenActivityCard()
                     } else if section != .tokenActivity, remoteReady, let snapshot = store.dashboardSnapshot {
                         DashboardCard(section: section, snapshot: snapshot)
@@ -138,19 +138,20 @@ struct PanelContentView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
                     Text(L10n.text(.todayDetails, language: settings.language)).meterText(.title, size: 13, weight: .semibold)
-                    UsageDayIndicator(date: Date())
                     Spacer()
                     SkeletonBar(width: 49, height: 7)
                 }.frame(minHeight: 19.5).padding(.bottom, 20)
-                Text(text(.todayTokens)).meterText(.detail, size: 11).foregroundStyle(Color.meterSecondary).padding(.bottom, 12)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(text(.todayTokens)).meterText(.detail, size: 11).foregroundStyle(Color.meterSecondary)
+                    UsageDayIndicator(date: Date())
+                }.padding(.bottom, 12)
                 SkeletonBar(width: 116, height: 29, strong: true).padding(.bottom, 20)
                 PanelRule()
                 HStack(spacing: 0) {
-                    metric(.input)
-                    Rectangle().fill(Color.meterBorder).frame(width: 1, height: 41)
-                    metric(.output).padding(.leading, 14)
-                    Rectangle().fill(Color.meterBorder).frame(width: 1, height: 41)
-                    metric(.cached).padding(.leading, 14)
+                    metric(text(.input)).todayMetricColumn(first: true)
+                    metric(text(.output)).todayMetricColumn()
+                    metric(text(.cached)).todayMetricColumn()
+                    metric(DailyQuotaL10n.text(.title, settings.language)).todayMetricColumn()
                 }.padding(.vertical, 15)
                 PanelRule()
                 HStack {
@@ -162,9 +163,9 @@ struct PanelContentView: View {
         }.accessibilityElement(children: .ignore).accessibilityLabel(L10n.text(.todayDetails, language: settings.language) + " · " + text(.readInProgress))
     }
 
-    private func metric(_ key: RedesignL10n.Key) -> some View {
+    private func metric(_ title: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(text(key)).meterText(.detail, size: 10).foregroundStyle(Color.meterSecondary)
+            Text(title).meterText(.detail, size: 10).foregroundStyle(Color.meterSecondary).lineLimit(1).minimumScaleFactor(0.65)
             SkeletonBar(width: 54, height: 14)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }

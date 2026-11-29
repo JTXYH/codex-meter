@@ -14,7 +14,7 @@ final class UsageStore: ObservableObject {
             )
         }
 #endif
-        return UsageStore()
+        return UsageStore(quotaDatabase: .shared)
     }()
 
     enum State: Equatable {
@@ -31,6 +31,7 @@ final class UsageStore: ObservableObject {
     @Published private(set) var localTodayUsage = LocalTokenUsage.zero
     @Published private(set) var localTodayModelUsage: [DailyModelTokenUsage] = []
     @Published private(set) var hasLoadedLocalTodayUsage = false
+    @Published private(set) var dailyQuota: DailyQuotaUsage?
 
     private let loader: CodexUsageLoading
     private let localUsageLoader: LocalTokenUsageLoading
@@ -44,7 +45,12 @@ final class UsageStore: ObservableObject {
         var fetchedAt: Date?
     }
     private let settings: AppSettings
+    private let quotaDatabase: SQLiteStore
+    private var clockObservers: Set<AnyCancellable> = []
+    private var boundaryRequestedAt: Date?
+    private var quotaClearedBefore: Date?
     private var refreshLoop: Task<Void, Never>?
+    private var midnightTask: Task<Void, Never>?
     private var localUsageRefreshLoop: Task<Void, Never>?
     private var isRefreshingLocalUsage = false
     @Published private var localTodayUsageDay: Date?
@@ -53,17 +59,32 @@ final class UsageStore: ObservableObject {
         loader: CodexUsageLoading = CodexAppServerClient(),
         localUsageLoader: LocalTokenUsageLoading? = nil,
         settings: AppSettings? = nil,
-        modelLoader: AccountModelUsageLoading = CodexAccountModelClient()
+        modelLoader: AccountModelUsageLoading = CodexAccountModelClient(),
+        quotaDatabase: SQLiteStore? = nil
     ) {
         self.loader = loader
         self.localUsageLoader = localUsageLoader ?? LocalTokenUsageScanner(scope: .today)
         self.settings = settings ?? .shared
         self.accountModelLoader = modelLoader
+        // The live shared store supplies the app database. Independent preview
+        // and test stores must not write simulated quota readings to it.
+        self.quotaDatabase = quotaDatabase ?? (try! SQLiteStore())
     }
 
     func startIfNeeded() {
         if refreshLoop == nil {
             refreshLoop = automaticRefreshTask(refreshImmediately: snapshot == nil)
+            scheduleMidnightRefresh()
+            let notifications = [NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification),
+                                 NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange),
+                                 NotificationCenter.default.publisher(for: .NSSystemClockDidChange)]
+            for notification in notifications {
+                notification.receive(on: DispatchQueue.main).sink { [weak self] _ in
+                    guard let self else { return }
+                    self.scheduleMidnightRefresh()
+                    Task { await self.refreshForBoundary() }
+                }.store(in: &clockObservers)
+            }
         }
         if localUsageRefreshLoop == nil {
             localUsageRefreshLoop = localUsageTask()
@@ -75,6 +96,10 @@ final class UsageStore: ObservableObject {
         refreshLoop = nil
         localUsageRefreshLoop?.cancel()
         localUsageRefreshLoop = nil
+        midnightTask?.cancel()
+        midnightTask = nil
+        clockObservers.removeAll()
+        boundaryRequestedAt = nil
     }
 
     func rescheduleAutomaticRefresh() {
@@ -100,6 +125,32 @@ final class UsageStore: ObservableObject {
                 await self?.refresh()
             }
         }
+    }
+
+    private func scheduleMidnightRefresh() {
+        midnightTask?.cancel()
+        midnightTask = Task { [weak self] in
+            while !Task.isCancelled {
+                let now = Date()
+                guard let midnight = Calendar.current.dateInterval(of: .day, for: now)?.end else { return }
+                do { try await Task.sleep(for: .seconds(midnight.timeIntervalSince(now)), tolerance: .milliseconds(100)) }
+                catch { return }
+                guard !Task.isCancelled, let self else { return }
+                await self.refreshForBoundary()
+            }
+        }
+    }
+
+    private func refreshForBoundary() async {
+        let now = Date()
+        if let dailyQuota, dailyQuota.day != Calendar.current.startOfDay(for: now) { self.dailyQuota = nil }
+        boundaryRequestedAt = now
+        await refresh()
+    }
+
+    func didCleanUsage(before cutoff: Date) {
+        quotaClearedBefore = max(quotaClearedBefore ?? cutoff, cutoff)
+        if let start = dailyQuota?.segments.first?.start, start < cutoff { dailyQuota = nil }
     }
 
     private func localUsageTask() -> Task<Void, Never> {
@@ -164,8 +215,7 @@ final class UsageStore: ObservableObject {
     }
 
     func statisticsUsage(_ period: UsagePeriod, count: Int, at date: Date = Date()) -> [AccountPeriodUsage] {
-        // Today's details have their own section; daily statistics start yesterday.
-        // Both sources use the same UTC boundary, independent of device time zone.
+        // Today's local token counters and the account's token history both use UTC.
         if period == .day {
             guard let yesterday = UsageCalendar.calendar.date(byAdding: .day, value: -1, to: date) else { return [] }
             return periodUsage(period, count: count, at: yesterday)
@@ -245,20 +295,43 @@ final class UsageStore: ObservableObject {
 
     func refresh() async {
         guard !isRefreshing else { return }
+        let started = Date()
+        let requestedAt = boundaryRequestedAt ?? started
+        boundaryRequestedAt = nil
+        if let dailyQuota, dailyQuota.day != Calendar.current.startOfDay(for: started) { self.dailyQuota = nil }
         isRefreshing = true
         if !hasLoadedRemoteSnapshot { state = .loading }
-        defer { isRefreshing = false }
+        defer {
+            isRefreshing = false
+            if boundaryRequestedAt != nil || !Calendar.current.isDateInToday(started) {
+                Task { await refresh() }
+            }
+        }
 
         // Today's live details refresh independently of account statistics.
         async let localRefresh: Void = refreshLocalUsage()
 
         do {
             let updated = try await loader.fetchSnapshot()
+            let quota: DailyQuotaUsage?
+            if Calendar.current.isDateInToday(started) {
+                quota = await Task.detached(priority: .utility) { [quotaDatabase] in
+                    do { return try quotaDatabase.recordDailyQuota(updated, requestedAt: requestedAt) }
+                    catch { quotaDatabase.recordFailure(error); return nil }
+                }.value
+            } else {
+                // A response requested yesterday could contain a pre-midnight reading.
+                quota = nil
+            }
             if snapshot?.account?.usageIdentity != updated.account?.usageIdentity {
                 accountModelCache.removeAll()
                 modelRequests.removeAll()
             }
             snapshot = updated
+            if let quota, quota.day == Calendar.current.startOfDay(for: Date()),
+               let first = quota.segments.first, first.start >= (quotaClearedBefore ?? .distantPast) {
+                dailyQuota = quota
+            } else { dailyQuota = nil }
             hasLoadedRemoteSnapshot = true
             state = .loaded
             if let selectedModelPeriod {

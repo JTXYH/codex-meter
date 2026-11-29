@@ -59,7 +59,7 @@ final class SQLiteStore: @unchecked Sendable {
             try execute("PRAGMA journal_mode = WAL")
             try execute("PRAGMA synchronous = NORMAL")
             let version = try rows("PRAGMA user_version").first?.first?.int ?? 0
-            guard version <= 4 else { throw Failure(message: "This database requires a newer Codex Meter version.") }
+            guard version <= 5 else { throw Failure(message: "This database requires a newer Codex Meter version.") }
             try transaction {
                 try execute("CREATE TABLE IF NOT EXISTS records(namespace TEXT NOT NULL, key TEXT NOT NULL, value BLOB NOT NULL, PRIMARY KEY(namespace,key))")
                 try execute("CREATE TABLE IF NOT EXISTS scan_files(scope TEXT NOT NULL, path TEXT NOT NULL, state BLOB NOT NULL, PRIMARY KEY(scope,path))")
@@ -110,7 +110,12 @@ final class SQLiteStore: @unchecked Sendable {
                     }
                     try execute("DELETE FROM records WHERE namespace='preferences' AND key='apiPriceConfiguration'")
                 }
-                try execute("PRAGMA user_version = 4")
+                try execute("""
+                    CREATE TABLE IF NOT EXISTS daily_quota(
+                      day REAL NOT NULL, scope BLOB NOT NULL, state BLOB NOT NULL,
+                      PRIMARY KEY(day,scope))
+                    """)
+                try execute("PRAGMA user_version = 5")
             }
         } catch {
             sqlite3_close(connection)
@@ -226,7 +231,15 @@ final class SQLiteStore: @unchecked Sendable {
         try lock.withLock {
             // Current installs cache today's live usage; upgraded installs may also
             // retain historical rows. Both occupy storage and must stay cleanable.
-            let row = try rows("SELECT COUNT(DISTINCT day), MIN(day), MAX(day) FROM daily_usage").first!
+            // Present both local quota days and UTC token days as calendar labels in UTC.
+            let epoch = Value.integer(Int64(Date.timeIntervalBetween1970AndReferenceDate))
+            let row = try rows("""
+                SELECT COUNT(*), MIN(day), MAX(day) FROM (
+                  SELECT day FROM daily_usage
+                  UNION
+                  SELECT strftime('%s', day + ?, 'unixepoch', 'localtime', 'start of day') - ? FROM daily_quota
+                )
+                """, [epoch, epoch]).first!
             let count = try rows("SELECT COUNT(*) FROM scan_files").first!.first!.int
             let bytes: Int64 = [url, url.map { URL(fileURLWithPath: $0.path + "-wal") }, url.map { URL(fileURLWithPath: $0.path + "-shm") }]
                 .compactMap { $0 }.reduce(0) { sum, file in
@@ -248,6 +261,7 @@ final class SQLiteStore: @unchecked Sendable {
                 try execute("DELETE FROM hourly_usage WHERE hour < ?", [.real(effective.timeIntervalSinceReferenceDate)])
                 try execute("DELETE FROM daily_model_usage WHERE day < ?", [.real(effective.timeIntervalSinceReferenceDate)])
                 try execute("DELETE FROM hourly_model_usage WHERE hour < ?", [.real(effective.timeIntervalSinceReferenceDate)])
+                try execute("DELETE FROM daily_quota WHERE day < ?", [.real(effective.timeIntervalSinceReferenceDate)])
             }
             try execute("PRAGMA wal_checkpoint(TRUNCATE)")
             try execute("VACUUM")

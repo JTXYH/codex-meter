@@ -61,7 +61,7 @@ struct SQLiteStorageTests {
         try database.execute("PRAGMA user_version=3")
 
         let upgraded = try SQLiteStore(url: fixture.databaseURL)
-        #expect(try upgraded.rows("PRAGMA user_version")[0][0].int == 4)
+        #expect(try upgraded.rows("PRAGMA user_version")[0][0].int == 5)
         #expect(try upgraded.data(namespace: "preferences", key: "apiPriceConfiguration") == nil)
         #expect(try upgraded.data(namespace: "preferences", key: "panelTheme") == Data([2]))
         #expect(try upgraded.rows("PRAGMA foreign_key_check").isEmpty)
@@ -135,7 +135,7 @@ struct SQLiteStorageTests {
         try database.execute("DROP TABLE hourly_usage")
         try database.execute("PRAGMA user_version=1")
         let upgraded = try SQLiteStore(url: f.databaseURL)
-        #expect(try upgraded.rows("PRAGMA user_version").first?.first?.int == 4)
+        #expect(try upgraded.rows("PRAGMA user_version").first?.first?.int == 5)
         #expect(try upgraded.data(namespace: "test", key: "preference") == Data("keep".utf8))
         let scanner = f.scanner(upgraded)
         let rebuilt = await scanner.usage(at: f.now)
