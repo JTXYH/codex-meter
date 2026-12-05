@@ -107,6 +107,53 @@ struct DailyQuotaUsageTests {
         #expect(try read(640, 10).total == 104)
     }
 
+    @Test(arguments: [100.0, 97.0])
+    func startingTheWeeklyTimerAfterAFullRecoveryKeepsOneReset(firstReading: Double) throws {
+        let day = Calendar.current.startOfDay(for: Date())
+        let db = try SQLiteStore()
+        func read(_ seconds: TimeInterval, _ left: Double, windowStart: TimeInterval) throws -> DailyQuotaUsage {
+            let at = day.addingTimeInterval(seconds)
+            let deadline = day.addingTimeInterval(windowStart + 7 * 86400)
+            return try #require(try db.recordDailyQuota(sample(at, left, resetsAt: deadline), now: at))
+        }
+
+        _ = try read(0, 0, windowStart: -86400)
+        _ = try read(100, 100, windowStart: 100)
+        _ = try read(200, 100, windowStart: 100)
+        _ = try read(300, firstReading, windowStart: 290)
+        let usage = try read(400, 97, windowStart: 290)
+        #expect(usage.segments.map(\.reset) == [nil, .unknown])
+        #expect(usage.segments.last?.start == day.addingTimeInterval(100))
+        #expect(usage.segments.last?.end == day.addingTimeInterval(400))
+        #expect(usage.total == 3 && !usage.isLowerBound)
+    }
+
+    @Test func restoringOldSegmentsJoinsFullBalanceReadingsAndPreservesConfirmedResets() throws {
+        let db = try SQLiteStore()
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = .gmt
+        let at = Date(timeIntervalSinceReferenceDate: 100)
+        let reading = sample(at, 100)
+        _ = try db.recordDailyQuota(reading, now: at, calendar: utc)
+        let saved = Data("""
+            {"day":0,"availableCards":{},"segments":[
+              {"start":0,"end":10,"opening":0,"remaining":0},
+              {"start":20,"end":30,"opening":100,"remaining":100,"reset":"unknown"},
+              {"start":40,"end":50,"opening":100,"remaining":100,"reset":"unknown"},
+              {"start":60,"end":70,"opening":97,"remaining":97,"reset":"unknown"},
+              {"start":80,"end":90,"opening":100,"remaining":100,"reset":"card"},
+              {"start":95,"end":100,"opening":100,"remaining":100,"reset":"scheduled"}]}
+            """.utf8)
+        try db.execute("UPDATE daily_quota SET state=?", [.blob(saved)])
+
+        let restored = try #require(try db.recordDailyQuota(reading, now: at, calendar: utc))
+        try #require(restored.segments.map(\.reset) == [nil, .unknown, .card, .scheduled])
+        #expect(restored.segments.map(\.spent) == [0, 3, 0, 0])
+        #expect(restored.segments[1].start == Date(timeIntervalSinceReferenceDate: 20))
+        #expect(restored.segments[1].end == Date(timeIntervalSinceReferenceDate: 70))
+        #expect(restored.total == 3 && !restored.isLowerBound)
+    }
+
     @Test func cardStatusCanArriveBeforeTheBalanceWithoutCountingOldUsageAgain() throws {
         let db = try SQLiteStore()
         let day = Calendar.current.startOfDay(for: Date())

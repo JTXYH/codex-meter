@@ -24,6 +24,20 @@ struct DailyQuotaUsage: Codable, Equatable, Sendable {
 
     init(day: Date) { self.day = day }
 
+    fileprivate init(restoring data: Data) throws {
+        self = try JSONDecoder().decode(Self.self, from: data)
+        // Older versions split a full balance when its timer moved. Keep the
+        // original recovery time and include any spending in the joined segment.
+        segments = segments.reduce(into: []) { joined, segment in
+            if segment.reset == .unknown, let last = joined.indices.last, joined[last].remaining == 100 {
+                joined[last].end = segment.end
+                joined[last].remaining = segment.remaining
+            } else {
+                joined.append(segment)
+            }
+        }
+    }
+
     var missedMidnight: Bool { segments.first?.start != day }
 
     var total: Double? {
@@ -81,8 +95,9 @@ struct DailyQuotaUsage: Codable, Equatable, Sendable {
             return .scheduled
         }
         if recovered { return .unknown }
-        // A new window can already have been used by the next poll.
-        if let next = window.resetsAt, let deadline, next != deadline,
+        // A full quota can acquire a new deadline on first use. Its first spend
+        // belongs to the same segment even if the timer and balance change together.
+        if previous.remaining < 100, let next = window.resetsAt, let deadline, next != deadline,
            let minutes = window.windowDurationMinutes, minutes > 0 {
             let start = next.addingTimeInterval(-Double(minutes) * 60)
             if previous.end < start && start <= date { return .unknown }
@@ -125,7 +140,7 @@ extension SQLiteStore {
             guard snapshot.fetchedAt >= cutoff else { return nil }
             try execute("DELETE FROM daily_quota WHERE day <> ?", [bindings[0]])
             let data = try rows("SELECT state FROM daily_quota WHERE day=? AND scope=?", bindings).first?.first?.data
-            var usage = try data.map { try JSONDecoder().decode(DailyQuotaUsage.self, from: $0) } ?? DailyQuotaUsage(day: day)
+            var usage = try data.map(DailyQuotaUsage.init(restoring:)) ?? DailyQuotaUsage(day: day)
             if let last = usage.segments.last, last.end >= snapshot.fetchedAt { return usage }
             // Allow normal RPC latency for the midnight request, including a poll
             // queued behind an in-flight refresh. A late or cleared reading is partial.
