@@ -1,21 +1,13 @@
 import AppKit
 import SwiftUI
 
-/// Neutral and semantic settings colors stay consistent across panel themes.
 enum SettingsPalette {
-    static let danger = adaptive(0xC45447, 0xE79B90)
-    static let success = adaptive(0x368B73, 0x80C6B0)
-    static func primaryButtonText(for theme: PanelTheme) -> Color {
-        adaptive(0xFFFFFF, theme.isInstrument ? 0x173A33 : 0x242136)
-    }
+    static let danger = Color.meterDanger
+    static let success = Color.meterSuccess
+    static let primaryButtonText = adaptiveMeterColor(light: 0xffffff, dark: 0x171922)
 
     static func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {
-        Color(nsColor: NSColor(name: nil) { appearance in
-            let hex = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
-            return NSColor(red: CGFloat((hex >> 16) & 255) / 255,
-                           green: CGFloat((hex >> 8) & 255) / 255,
-                           blue: CGFloat(hex & 255) / 255, alpha: 1)
-        })
+        adaptiveMeterColor(light: light, dark: dark)
     }
 }
 
@@ -27,7 +19,7 @@ struct SettingsCard<Content: View>: View {
         VStack(spacing: 0) { content }
             .padding(1)
             .frame(maxWidth: .infinity)
-            .background(Color.meterPanel, in: RoundedRectangle(cornerRadius: radius))
+            .background(Color.meterCard, in: RoundedRectangle(cornerRadius: radius))
             .clipShape(RoundedRectangle(cornerRadius: radius))
             .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(Color.meterBorder, lineWidth: 1))
     }
@@ -55,20 +47,22 @@ struct SettingsRow<Control: View>: View {
             Spacer(minLength: 0)
             control
         }
-        .padding(18)
-        .frame(minHeight: 82)
+        .padding(.horizontal, 18).padding(.vertical, detail.isEmpty ? 13 : 18)
+        .frame(minHeight: detail.isEmpty ? 53 : 82)
     }
 }
 
 struct SettingsButtonStyle: ButtonStyle {
-    @Environment(\.meterTheme) private var theme
+    @Environment(\.meterBrand) private var brand
     enum Kind { case normal, primary, danger, link }
     var kind: Kind = .normal
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 11))
+            .font(.system(size: 11, weight: kind == .primary ? .semibold : .regular))
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(foreground)
             .padding(.horizontal, kind == .link ? 0 : 14)
             .padding(.vertical, kind == .link ? 0 : 7)
@@ -82,15 +76,15 @@ struct SettingsButtonStyle: ButtonStyle {
     private var foreground: Color {
         switch kind {
         case .normal: .meterPrimary
-        case .primary: SettingsPalette.primaryButtonText(for: theme)
+        case .primary: SettingsPalette.primaryButtonText
         case .danger: SettingsPalette.danger
-        case .link: theme.accent
+        case .link: brand.accent
         }
     }
     private var background: Color {
         switch kind {
         case .normal: .meterCard
-        case .primary: theme.accent
+        case .primary: brand.accent
         case .danger: SettingsPalette.danger.opacity(0.07)
         case .link: .clear
         }
@@ -98,7 +92,7 @@ struct SettingsButtonStyle: ButtonStyle {
     private var border: Color {
         switch kind {
         case .normal: .meterBorder
-        case .primary: theme.accent
+        case .primary: brand.accent
         case .danger: SettingsPalette.danger.opacity(0.2)
         case .link: .clear
         }
@@ -106,7 +100,7 @@ struct SettingsButtonStyle: ButtonStyle {
 }
 
 struct SettingsSelect<Value: Hashable>: View {
-    @Environment(\.meterTheme) private var theme
+    @Environment(\.meterBrand) private var brand
     let title: String
     @Binding var selection: Value
     let options: [Value]
@@ -142,10 +136,10 @@ struct SettingsSelect<Value: Hashable>: View {
                             Text(optionTitle(item)).font(.system(size: 11))
                             Spacer(minLength: 4)
                             Image(systemName: "checkmark").font(.system(size: 10))
-                                .foregroundStyle(theme.accent).opacity(item == selection ? 1 : 0)
+                                .foregroundStyle(brand.accent).opacity(item == selection ? 1 : 0)
                         }
                         .padding(.horizontal, 10).frame(minHeight: 30).contentShape(Rectangle())
-                        .background(item == selection ? theme.accentSoft : Color.clear,
+                        .background(item == selection ? brand.accentSoft : Color.clear,
                                     in: RoundedRectangle(cornerRadius: 6))
                     }.buttonStyle(.plain)
                 }
@@ -155,7 +149,7 @@ struct SettingsSelect<Value: Hashable>: View {
 }
 
 struct SettingsSlider: View {
-    @Environment(\.meterTheme) private var theme
+    @Environment(\.meterBrand) private var brand
     @Binding var value: Double
     let range: ClosedRange<Double>
     var step: Double = 1
@@ -172,8 +166,8 @@ struct SettingsSlider: View {
                 Capsule().fill(SettingsPalette.adaptive(0xF5F5F5, 0x39393F))
                     .overlay(Capsule().strokeBorder(SettingsPalette.adaptive(0xC6C6C6, 0x6B6B76), lineWidth: 1))
                     .frame(height: 8)
-                Capsule().fill(theme.accent).frame(width: 7 + span * fraction, height: 8)
-                Circle().fill(theme.accent).frame(width: 14, height: 14).offset(x: span * fraction)
+                Capsule().fill(brand.accent).frame(width: 7 + span * fraction, height: 8)
+                Circle().fill(brand.accent).frame(width: 14, height: 14).offset(x: span * fraction)
             }
             .frame(height: 18).contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { event in
@@ -209,11 +203,11 @@ struct SettingsSlider: View {
 }
 
 struct SettingsSwitchStyle: ToggleStyle {
-    @Environment(\.meterTheme) private var theme
+    @Environment(\.meterBrand) private var brand
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
-            Capsule().fill(configuration.isOn ? theme.accent : Color.meterBorder)
+            Capsule().fill(configuration.isOn ? brand.accent : Color.meterBorder)
                 .frame(width: 31, height: 19)
                 .overlay(alignment: configuration.isOn ? .trailing : .leading) {
                     Circle().fill(.white).frame(width: 15, height: 15)
@@ -232,12 +226,12 @@ struct SettingsSwitchStyle: ToggleStyle {
 }
 
 struct SettingsNote: View {
-    @Environment(\.meterTheme) private var theme
+    @Environment(\.meterBrand) private var brand
     let text: String
     var symbol = "arrow.up.right"
     var body: some View {
         HStack(alignment: .top, spacing: 9) {
-            Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(theme.accent)
+            Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(brand.accent)
             Text(text).font(.system(size: 10)).foregroundStyle(Color.meterSecondary)
                 .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)

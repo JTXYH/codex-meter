@@ -347,11 +347,15 @@ final class UsageStore: ObservableObject {
                     dailyUsage: []
                 )
             }
-            if let codexError = error as? CodexMeterError {
-                state = .failed(L10n.errorMessage(for: codexError, language: settings.language))
-            } else {
-                state = .failed(error.localizedDescription)
+            let message: String
+            switch error as? CodexMeterError {
+            case let codexError? where [.codexNotFound, .timeout, .responseTooLarge].contains(codexError):
+                message = L10n.errorMessage(for: codexError, language: settings.language)
+            default:
+                // Server error payloads and stderr can contain authentication details.
+                message = RedesignL10n.text(.accountFailedHint, language: settings.language)
             }
+            state = .failed(message)
         }
         await localRefresh
     }

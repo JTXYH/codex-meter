@@ -30,19 +30,20 @@ enum DailyQuotaL10n {
 
 struct DailyQuotaMetric: View {
     @EnvironmentObject private var settings: AppSettings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let usage: DailyQuotaUsage?
     @Binding var expanded: Bool
 
     var body: some View {
         let title = DailyQuotaL10n.text(.title, settings.language)
         let hasCard = usage?.pendingCardAt != nil || usage?.segments.contains { $0.reset == .card } == true
-        let value = usage.flatMap { day in
-            day.total.map { DailyQuotaL10n.percent($0, settings.language, lowerBound: day.isLowerBound) }
-        } ?? "—"
-        Button { expanded.toggle() } label: {
-            TodayDetailMetric(title: title, value: value).contentShape(Rectangle())
+        let value = quotaTotal(usage, settings.language)
+        Button {
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) { expanded.toggle() }
+        } label: {
+            PanelMetric(title: title, value: value, size: 12, padding: 8, isAction: true, expanded: expanded)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PanelPressStyle())
         .help(DailyQuotaL10n.text(.detail, settings.language))
         .accessibilityLabel(title)
         .accessibilityValue(value + (hasCard ? " · " + DailyQuotaL10n.text(.card, settings.language) : ""))
@@ -50,23 +51,33 @@ struct DailyQuotaMetric: View {
     }
 }
 
+func quotaTotal(_ usage: DailyQuotaUsage?, _ language: AppLanguage) -> String {
+    guard let usage, let total = usage.total else { return "—" }
+    return DailyQuotaL10n.percent(total, language, lowerBound: usage.isLowerBound)
+}
+
 struct DailyQuotaDetails: View {
     @EnvironmentObject private var settings: AppSettings
     let usage: DailyQuotaUsage?
+    var title: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            PanelCardHeading(title: text(.detail), trailing: text(.localTime))
-            if let usage {
+        VStack(alignment: .leading, spacing: 8) {
+            if let title {
+                Text(title).meterText(.title, size: 11, weight: .semibold)
+            } else {
+                HStack {
+                    Text(AgentL10n.text(.midnight, settings.language)).meterText(.title, size: 11, weight: .semibold)
+                    Spacer(minLength: 0)
+                    Text(text(.localTime)).meterText(.detail, size: 10).foregroundStyle(Color.meterSecondary)
+                }
+            }
+
+            if let usage, !usage.segments.isEmpty {
                 ForEach(usage.segments) { segment in
                     if let reset = segment.reset {
-                        Label {
-                            Text(text(reset == .card ? .card : reset == .scheduled ? .scheduled : .recovery))
-                        } icon: {
-                            Image(systemName: reset == .card ? "creditcard" : "arrow.clockwise")
-                        }
-                        .meterText(.detail, size: 11)
-                        .foregroundStyle(Color.meterSecondary)
+                        PanelBadge(text: text(reset == .card ? .card : reset == .scheduled ? .scheduled : .recovery)
+                                   + " · " + clock(segment.scheduledResetAt ?? segment.start), tone: .brand)
                     }
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
@@ -76,18 +87,20 @@ struct DailyQuotaDetails: View {
                                 .meterText(.detail, size: 10).foregroundStyle(Color.meterSecondary)
                         }
                         Spacer()
-                        Text(usage.total == nil ? "—" : percent(segment.spent)).meterText(.value, size: 13, weight: .semibold)
+                        Text(usage.total == nil ? "—" : percent(segment.spent))
+                            .meterText(.value, size: 12.5, weight: .bold, monospaced: true)
                     }
                 }
                 if usage.pendingCardAt != nil {
-                    Label(text(.awaitingCardBalance), systemImage: "creditcard")
-                        .meterText(.detail, size: 11).foregroundStyle(Color.meterSecondary)
+                    PanelBadge(text: text(.awaitingCardBalance), tone: .brand)
                 }
             } else {
                 Text(text(.waiting)).meterText(.detail, size: 11).foregroundStyle(Color.meterSecondary)
             }
-            PanelRule()
-        }.padding(.top, 12)
+        }
+        .padding(.horizontal, 11).padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.meterControl, in: RoundedRectangle(cornerRadius: 11))
     }
 
     private func text(_ key: DailyQuotaL10n.Key) -> String { DailyQuotaL10n.text(key, settings.language) }

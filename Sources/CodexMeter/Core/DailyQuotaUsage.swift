@@ -11,6 +11,7 @@ struct DailyQuotaUsage: Codable, Equatable, Sendable {
         var opening: Double
         var remaining: Double
         var reset: Reset?
+        var scheduledResetAt: Date?
         var id: Date { start }
         var spent: Double { opening - remaining }
     }
@@ -63,6 +64,7 @@ struct DailyQuotaUsage: Codable, Equatable, Sendable {
                 $0.start >= seen && $0.reset != nil && $0.reset != .card
             }) {
                 segments[index].reset = .card
+                segments[index].scheduledResetAt = nil
                 segments[index].opening = 100
             } else {
                 pendingCardAt = date
@@ -79,7 +81,8 @@ struct DailyQuotaUsage: Codable, Equatable, Sendable {
             // only the balance actually observed on the next successful read.
             let opening = reset == .card || reset == .scheduled ? 100 : remaining
             let start = previous == nil && readAtMidnight ? day : date
-            segments.append(Segment(start: start, end: date, opening: opening, remaining: remaining, reset: reset))
+            segments.append(Segment(start: start, end: date, opening: opening, remaining: remaining,
+                                    reset: reset, scheduledResetAt: reset == .scheduled ? deadline : nil))
         } else {
             let last = segments.count - 1
             segments[last].end = date

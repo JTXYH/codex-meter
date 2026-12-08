@@ -6,6 +6,7 @@ struct DataSettingsView: View {
     private let database: SQLiteStore
     private let initialInfoProvided: Bool
     private let onCleanupRequest: ((SettingsCleanupRequest) -> Void)?
+    private let onUsageCleaned: (() async -> Void)?
     @State private var info: StorageInfo?
     @State private var period = 90
     @State private var customDays = 30
@@ -17,10 +18,11 @@ struct DataSettingsView: View {
     @State private var error: String?
 
     init(database: SQLiteStore = .shared, initialInfo: StorageInfo? = nil,
-         onCleanupRequest: ((SettingsCleanupRequest) -> Void)? = nil) {
+         onCleanupRequest: ((SettingsCleanupRequest) -> Void)? = nil, onUsageCleaned: (() async -> Void)? = nil) {
         self.database = database
         self.initialInfoProvided = initialInfo != nil
         self.onCleanupRequest = onCleanupRequest
+        self.onUsageCleaned = onUsageCleaned
         _info = State(initialValue: initialInfo)
     }
 
@@ -185,6 +187,7 @@ struct DataSettingsView: View {
         do {
             try await Task.detached(priority: .utility) { try database.cleanUsage(before: cutoff) }.value
             store.didCleanUsage(before: cutoff)
+            await onUsageCleaned?()
             await store.refreshLocalUsage()
             await refreshInfo()
             message = storageText(.success)

@@ -11,9 +11,9 @@ enum ResetCreditsL10n {
         let values: [String]
         switch language {
         case .simplifiedChinese:
-            values = ["充值卡", "张可用", "完全重置", "恢复 5 小时与每周额度", "到期", "永不过期", "暂无可用充值卡", "获得新卡后，会显示在这里。", "暂时无法读取充值卡", "请稍后刷新。", "卡片详情暂不可用", "额度重置"]
+            values = ["重置卡", "张可用", "完全重置", "恢复 5 小时与每周额度", "到期", "永不过期", "暂无可用重置卡", "获得新卡后，会显示在这里。", "暂时无法读取重置卡", "请稍后刷新。", "卡片详情暂不可用", "额度重置"]
         case .traditionalChinese:
-            values = ["充值卡", "張可用", "完全重置", "恢復 5 小時與每週額度", "到期", "永不過期", "目前沒有可用充值卡", "取得新卡後，會顯示在這裡。", "暫時無法讀取充值卡", "請稍後重新整理。", "卡片詳情暫時無法使用", "額度重置"]
+            values = ["重置卡", "張可用", "完全重置", "恢復 5 小時與每週額度", "到期", "永不過期", "目前沒有可用重置卡", "取得新卡後，會顯示在這裡。", "暫時無法讀取重置卡", "請稍後重新整理。", "卡片詳情暫時無法使用", "額度重置"]
         case .english:
             values = ["Reset cards", "available", "Full reset", "Restores 5-hour and weekly limits", "expires", "Never expires", "No reset cards available", "New cards will appear here.", "Unable to load reset cards", "Please refresh later.", "Card details unavailable", "Limit reset"]
         case .japanese:

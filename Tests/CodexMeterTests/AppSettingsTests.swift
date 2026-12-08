@@ -5,65 +5,20 @@ import Testing
 
 struct AppSettingsTests {
     @Test @MainActor
-    func keepsPanelThemeIndependentFromAppearanceAcrossRestartAndDataCleanup() throws {
-        let originalAppearance = NSApplication.shared.appearance
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("CodexMeter.Theme.\(UUID())")
-        defer {
-            NSApplication.shared.appearance = originalAppearance
-            try? FileManager.default.removeItem(at: directory)
-        }
-        let databaseURL = directory.appendingPathComponent("meter.sqlite")
-        let database = try SQLiteStore(url: databaseURL)
-        let settings = AppSettings(defaults: SQLitePreferences(database: database),
-                                   launchAtLoginManager: LaunchAtLoginManagerSpy(),
-                                   codexLifecycleManager: CodexLifecycleManagerSpy())
-        #expect(settings.panelTheme == .quiet)
-        #expect(settings.appearance == .system)
-
-        settings.appearance = .dark
-        settings.panelTheme = .instrument
-        #expect(settings.appearance == .dark)
-        #expect(NSApplication.shared.appearance?.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
-        settings.appearance = .light
-        #expect(settings.panelTheme == .instrument)
-        settings.panelTheme = .quiet
-        #expect(settings.appearance == .light)
-        settings.panelTheme = .instrument
-
-        let reopened = try SQLiteStore(url: databaseURL)
-        let restored = AppSettings(defaults: SQLitePreferences(database: reopened),
-                                   launchAtLoginManager: LaunchAtLoginManagerSpy(),
-                                   codexLifecycleManager: CodexLifecycleManagerSpy())
-        #expect(restored.panelTheme == .instrument)
-        #expect(restored.appearance == .light)
-
-        // Use the same cleanup operation as the settings center; a full cleanup
-        // must preserve theme/appearance preferences after another restart.
-        try reopened.cleanUsage(before: .distantFuture)
-        let afterCleanup = AppSettings(defaults: SQLitePreferences(database: try SQLiteStore(url: databaseURL)),
-                                      launchAtLoginManager: LaunchAtLoginManagerSpy(),
-                                      codexLifecycleManager: CodexLifecycleManagerSpy())
-        #expect(afterCleanup.panelTheme == .instrument)
-        #expect(afterCleanup.appearance == .light)
-    }
-
-    @Test(arguments: ["", "removed-theme", "INSTRUMENT"]) @MainActor
-    func invalidStoredThemesFallBackWithoutChangingAppearance(_ invalid: String) throws {
+    func preservesAppearanceAcrossRestartAndDataCleanup() throws {
         let originalAppearance = NSApplication.shared.appearance
         defer { NSApplication.shared.appearance = originalAppearance }
-        let preferences = SQLitePreferences(database: try SQLiteStore())
-        preferences.set(invalid, forKey: "panelTheme")
-        preferences.set("dark", forKey: "appAppearance")
-        let settings = AppSettings(defaults: preferences,
-                                   launchAtLoginManager: LaunchAtLoginManagerSpy(),
+        let database = try SQLiteStore()
+        let preferences = SQLitePreferences(database: database)
+        preferences.set("instrument", forKey: "panelTheme")
+        let settings = AppSettings(defaults: preferences, launchAtLoginManager: LaunchAtLoginManagerSpy(),
                                    codexLifecycleManager: CodexLifecycleManagerSpy())
-        #expect(settings.panelTheme == .quiet)
-        #expect(settings.appearance == .dark)
-        settings.panelTheme = .instrument
-        let restored = AppSettings(defaults: preferences,
-                                   launchAtLoginManager: LaunchAtLoginManagerSpy(),
+        #expect(settings.appearance == .system)
+        settings.appearance = .dark
+        #expect(NSApplication.shared.appearance?.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
+        try database.cleanUsage(before: .distantFuture)
+        let restored = AppSettings(defaults: preferences, launchAtLoginManager: LaunchAtLoginManagerSpy(),
                                    codexLifecycleManager: CodexLifecycleManagerSpy())
-        #expect(restored.panelTheme == .instrument)
         #expect(restored.appearance == .dark)
     }
 

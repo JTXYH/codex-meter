@@ -86,36 +86,6 @@ struct PacificClockTests {
         #expect(restored.fontSettings.sizes(for: .tokenActivity).value == 16)
     }
 
-    @Test @MainActor
-    func nativeLayoutFitsThemesLanguagesAndLargeTextWithoutAnAccount() throws {
-        let appearance = NSApplication.shared.appearance
-        defer { NSApplication.shared.appearance = appearance }
-        let settings = makeSettings(SQLitePreferences(database: try SQLiteStore()))
-        let instant = date("2026-12-31T23:59:59Z")
-        for theme in PanelTheme.allCases {
-            for language in AppLanguage.allCases {
-                settings.language = language
-                for large in [false, true] {
-                    settings.fontSettings = MeterFontSettings()
-                    if large {
-                        for role in MeterTextRole.allCases {
-                            settings.fontSettings.setSize(role.range.upperBound, role: role, section: .pacificClock)
-                        }
-                    }
-                    let content = PacificClockCard(fixedDate: instant)
-                        .meterTypography(for: .pacificClock)
-                        .environmentObject(settings)
-                        .environment(\.meterTheme, theme)
-                        .frame(width: 418)
-                    let hosting = NSHostingView(rootView: content)
-                    let size = hosting.fittingSize
-                    #expect(size.width == 418)
-                    #expect(size.height.isFinite && size.height >= 120 && size.height < 230)
-                }
-            }
-        }
-    }
-
     @MainActor private func makeSettings(_ preferences: SQLitePreferences) -> AppSettings {
         AppSettings(defaults: preferences, preferredLanguages: ["zh-Hans"],
                     launchAtLoginManager: PacificClockLoginManager(), codexLifecycleManager: PacificClockLifecycleManager())

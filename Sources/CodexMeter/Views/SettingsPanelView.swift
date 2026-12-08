@@ -1,5 +1,4 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 final class SettingsNavigationState: ObservableObject {
     @Published var requestedSection: SettingsSection?
@@ -12,12 +11,13 @@ enum SettingsPreviewDialog { case language, cleanup }
 struct SettingsPanelView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var settings: AppSettings
-    @EnvironmentObject private var store: UsageStore
     @EnvironmentObject private var updateController: UpdateController
     @State private var selectedSection: SettingsSection
     @State private var isLanguagePresented = false
     @State private var cleanupRequest: SettingsCleanupRequest?
-    @State private var draggedModule: DashboardSection?
+    @State private var layoutAgent: AgentKind = .codex
+    @State private var agyPathDraft = ""
+    private let onUsageCleaned: (() async -> Void)?
     private let initialStorageInfo: StorageInfo?
     private let navigation: SettingsNavigationState
 #if DEBUG
@@ -25,9 +25,11 @@ struct SettingsPanelView: View {
 #endif
 
     init(initialSection: SettingsSection = .general, initialStorageInfo: StorageInfo? = nil,
-         navigation: SettingsNavigationState = SettingsNavigationState()) {
+         navigation: SettingsNavigationState = SettingsNavigationState(),
+         onUsageCleaned: (() async -> Void)? = nil) {
         self.initialStorageInfo = initialStorageInfo
         self.navigation = navigation
+        self.onUsageCleaned = onUsageCleaned
         _selectedSection = State(initialValue: initialSection)
     }
 
@@ -36,6 +38,7 @@ struct SettingsPanelView: View {
          previewDialog: SettingsPreviewDialog) {
         self.initialStorageInfo = initialStorageInfo
         self.navigation = SettingsNavigationState()
+        self.onUsageCleaned = nil
         _selectedSection = State(initialValue: initialSection)
         _isLanguagePresented = State(initialValue: previewDialog == .language)
         _previewCleanup = State(initialValue: previewDialog == .cleanup)
@@ -44,7 +47,7 @@ struct SettingsPanelView: View {
 
     private func text(_ key: String) -> String { SettingsCopy.text(key, language: settings.language) }
     private var hasDialog: Bool { isLanguagePresented || cleanupRequest != nil }
-    private var theme: PanelTheme { settings.panelTheme }
+    private var brand: AgentKind { selectedSection == .display ? layoutAgent : settings.activeAgent }
 
     var body: some View {
         ZStack {
@@ -76,12 +79,13 @@ struct SettingsPanelView: View {
         }
         .frame(width: 820, height: 620)
         .foregroundStyle(Color.meterPrimary)
-        .background(Color.meterCard)
-        .environment(\.meterTheme, theme)
-        .tint(theme.accent)
+        .background(Color.meterPanel)
+        .environment(\.meterBrand, brand)
+        .tint(brand.accent)
         .focusEffectDisabled()
         .onExitCommand(perform: dismissDialog)
         .onAppear {
+            agyPathDraft = settings.agyExecutablePath
 #if DEBUG
             if previewCleanup {
                 previewCleanup = false
@@ -94,13 +98,11 @@ struct SettingsPanelView: View {
             if let section {
                 dismissDialog()
                 selectedSection = section
+                if section == .display { layoutAgent = settings.activeAgent }
                 navigation.requestedSection = nil
             }
         }
-        .onChange(of: settings.automaticRefreshInterval) { _, _ in store.rescheduleAutomaticRefresh() }
-        .onChange(of: settings.customRefreshIntervalMinutes) { _, _ in
-            if settings.automaticRefreshInterval == .custom { store.rescheduleAutomaticRefresh() }
-        }
+
     }
 
     private func dismissDialog() { isLanguagePresented = false; cleanupRequest = nil }
@@ -110,7 +112,7 @@ struct SettingsPanelView: View {
             HStack(spacing: 9) {
                 CodexIconView(size: 32)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Codex Meter").font(.system(size: 12, weight: .semibold)).tracking(-0.2).frame(height: 18)
+                    Text(L10n.appName).font(.system(size: 12, weight: .semibold)).tracking(-0.2).frame(height: 18)
                     Text(L10n.text(.settings, language: settings.language))
                         .font(.system(size: 10)).foregroundStyle(Color.meterSecondary).frame(height: 15)
                 }
@@ -132,8 +134,8 @@ struct SettingsPanelView: View {
                         .padding(.horizontal, 11).frame(height: 37).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(selectedSection == section ? theme.accent : Color.meterPrimary)
-                    .background(selectedSection == section ? theme.accentSoft : Color.clear,
+                    .foregroundStyle(selectedSection == section ? brand.accent : Color.meterPrimary)
+                    .background(selectedSection == section ? brand.accentSoft : Color.clear,
                                 in: RoundedRectangle(cornerRadius: 8))
                     .accessibilityAddTraits(selectedSection == section ? .isSelected : [])
                     .accessibilityIdentifier("settings-section-\(section.rawValue)")
@@ -142,7 +144,12 @@ struct SettingsPanelView: View {
             Spacer(minLength: 0)
         }
         .padding(.leading, 11).padding(.trailing, 9).padding(.top, 25).padding(.bottom, 16)
-        .frame(maxHeight: .infinity).background(Color.meterPanel)
+        .frame(maxHeight: .infinity)
+        .background {
+            Color.meterControl.overlay(alignment: .topLeading) {
+                RadialGradient(colors: [brand.wash, .clear], center: .topLeading, startRadius: 0, endRadius: 230)
+            }
+        }
     }
 
     private var content: some View {
@@ -151,11 +158,7 @@ struct SettingsPanelView: View {
                 Text(selectedSection.title(language: settings.language))
                     .font(.system(size: 22, weight: .semibold)).tracking(-0.6)
                     .frame(height: 28.6, alignment: .leading)
-                if selectedSection != .general && selectedSection != .updates {
-                    Text(selectedSection.hint(language: settings.language))
-                        .font(.system(size: 11)).foregroundStyle(Color.meterSecondary)
-                        .lineSpacing(3).fixedSize(horizontal: false, vertical: true).frame(minHeight: 18.15)
-                }
+
             }
             Group {
                 switch selectedSection {
@@ -164,7 +167,8 @@ struct SettingsPanelView: View {
                 case .display: displaySettings
                 case .fonts: FontSettingsView()
                 case .refresh: refreshSettings
-                case .data: DataSettingsView(initialInfo: initialStorageInfo, onCleanupRequest: { cleanupRequest = $0 })
+                case .data: DataSettingsView(initialInfo: initialStorageInfo, onCleanupRequest: { cleanupRequest = $0 },
+                                             onUsageCleaned: onUsageCleaned)
                 case .updates: updateSettings
                 }
             }
@@ -174,18 +178,6 @@ struct SettingsPanelView: View {
 
     private var generalSettings: some View {
         VStack(alignment: .leading, spacing: 16) {
-            VStack(spacing: 12) {
-                HStack {
-                    Text(text("panelTheme")).font(.system(size: 13, weight: .semibold)).frame(height: 19.5)
-                    Spacer()
-                    Button(text("viewPanel")) { SettingsWindowController.shared.showMainPanel() }
-                        .buttonStyle(SettingsButtonStyle(kind: .link))
-                }
-                HStack(spacing: 14) {
-                    themeButton(.quiet)
-                    themeButton(.instrument)
-                }
-            }
             SettingsCard {
                 Text(text("startup")).font(.system(size: 13, weight: .semibold))
                     .frame(height: 19.5)
@@ -215,6 +207,7 @@ struct SettingsPanelView: View {
                     .buttonStyle(.plain).accessibilityIdentifier("settings-language")
                 }
             }
+            antigravitySettings
             QuotaStatusSettingsView()
             if let error = settings.launchAtLoginErrorDescription ?? settings.followCodexAppErrorDescription {
                 startupMessage(title: text("startupError"), detail: error, isError: true)
@@ -225,39 +218,6 @@ struct SettingsPanelView: View {
                 SettingsNote(text: text("startupNote"))
             }
         }
-    }
-
-    private func themeButton(_ theme: PanelTheme) -> some View {
-        let selected = settings.panelTheme == theme
-        return Button { settings.panelTheme = theme } label: {
-            VStack(spacing: 0) {
-                SettingsThemeArtwork(theme: theme)
-                HStack(spacing: 8) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(text(theme == .quiet ? "quiet" : "instrument"))
-                            .font(.system(size: 12, weight: .semibold)).frame(height: 18)
-                        Text(text(theme == .quiet ? "quietDetail" : "instrumentDetail"))
-                            .font(.system(size: 10)).foregroundStyle(Color.meterSecondary)
-                            .lineLimit(1).minimumScaleFactor(0.8).frame(height: 15)
-                    }
-                    Spacer(minLength: 0)
-                    Circle().fill(selected ? theme.accent : .clear)
-                        .overlay(Circle().strokeBorder(selected ? theme.accent : Color.meterBorder, lineWidth: 1))
-                        .overlay { if selected { Image(systemName: "checkmark").font(.system(size: 9, weight: .semibold)).foregroundStyle(SettingsPalette.primaryButtonText(for: theme)) } }
-                        .frame(width: 17, height: 17)
-                }.padding(12).frame(height: 61)
-            }
-            .padding(1)
-            .frame(maxWidth: .infinity).background(Color.meterCard)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? theme.accent : Color.meterBorder,
-                                                                   lineWidth: selected ? 2 : 1))
-            .contentShape(RoundedRectangle(cornerRadius: 12))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(text(theme == .quiet ? "quiet" : "instrument"))
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("settings-theme-\(theme.rawValue)")
     }
 
     private var startupMode: String { settings.followCodexApp ? "codex" : settings.launchAtLogin ? "login" : "manual" }
@@ -274,7 +234,7 @@ struct SettingsPanelView: View {
         } label: {
             HStack(alignment: .top, spacing: 7) {
                 Circle().fill(Color.meterCard)
-                    .overlay(Circle().strokeBorder(selected ? theme.accent : Color.meterBorder,
+                    .overlay(Circle().strokeBorder(selected ? brand.accent : Color.meterBorder,
                                                    lineWidth: selected ? 4 : 1))
                     .frame(width: 13, height: 13).padding(.top, 1)
                 VStack(alignment: .leading, spacing: 5) {
@@ -287,8 +247,8 @@ struct SettingsPanelView: View {
             .padding(.vertical, 10).padding(.horizontal, 9)
             .padding(1)
             .frame(maxWidth: .infinity, minHeight: 53, alignment: .leading)
-            .background(selected ? theme.accentSoft : Color.meterCard, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(selected ? theme.accent : Color.meterBorder, lineWidth: 1))
+            .background(selected ? brand.accentSoft : Color.meterCard, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(selected ? brand.accent : Color.meterBorder, lineWidth: 1))
         }
         .buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -314,8 +274,8 @@ struct SettingsPanelView: View {
     private func startupMessage(title: String, detail: String, isError: Bool) -> some View {
         HStack(alignment: .top, spacing: 11) {
             Text("!").font(.system(size: 12)).frame(width: 23, height: 23)
-                .foregroundStyle(isError ? SettingsPalette.danger : theme.accent)
-                .background(isError ? SettingsPalette.danger.opacity(0.1) : theme.accentSoft, in: Circle())
+                .foregroundStyle(isError ? SettingsPalette.danger : brand.accent)
+                .background(isError ? SettingsPalette.danger.opacity(0.1) : brand.accentSoft, in: Circle())
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.system(size: 12, weight: .semibold))
                 Text(detail).font(.system(size: 10)).foregroundStyle(Color.meterSecondary)
@@ -327,144 +287,158 @@ struct SettingsPanelView: View {
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.meterBorder, lineWidth: 1))
     }
 
-    private var menuBarSettings: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(spacing: 22) {
-                HStack(spacing: 14) {
-                    Text("●").font(.system(size: 10))
-                    Text("Finder").fontWeight(.semibold)
-                    Text(text("menuFile"))
-                    Text(text("menuEdit"))
-                    Spacer(minLength: 4)
-                    HStack(spacing: 5) {
-                        SettingsQuotaRing(size: settings.menuBarIconSize, lineWidth: 3)
-                        Text("64%").font(.system(size: 12, weight: .medium))
-                    }
-                    Text("15:42")
+    private var antigravitySettings: some View {
+        let language = settings.language
+        let enabled = AgentL10n.text(.antigravityEnabled, language)
+        let path = AgentL10n.text(.agyPath, language)
+        return SettingsCard {
+            SettingsRow(title: enabled, detail: "") {
+                Toggle(enabled, isOn: $settings.antigravityEnabled).toggleStyle(SettingsSwitchStyle())
+            }
+            SettingsDivider()
+            SettingsRow(title: path, detail: "") {
+                HStack(spacing: 8) {
+                    TextField(path, text: $agyPathDraft,
+                              prompt: Text(AgentL10n.text(.autoDetect, language)))
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 11, design: .monospaced))
+                        .padding(.horizontal, 10)
+                        .frame(minWidth: 130, idealWidth: 185, maxWidth: 200)
+                        .frame(height: 32.5)
+                        .background(Color.meterCard, in: RoundedRectangle(cornerRadius: 8))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.meterBorder, lineWidth: 1))
+                        .onSubmit(saveAGYPath)
+                        .accessibilityIdentifier("settings-agy-path")
+                    Button(AgentL10n.text(.save, language), action: saveAGYPath)
+                        .buttonStyle(SettingsButtonStyle(kind: .primary))
+                        .fixedSize()
+                        .disabled(agyPathDraft.trimmingCharacters(in: .whitespacesAndNewlines) == settings.agyExecutablePath)
                 }
-                .font(.system(size: 10)).padding(.horizontal, 12).frame(height: 32)
-                .background(Color.meterCard, in: RoundedRectangle(cornerRadius: 7))
-                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.meterBorder, lineWidth: 1))
-                .shadow(color: .black.opacity(0.04), radius: 9, y: 4)
-                Text(text("menuPreview"))
-                    .font(.system(size: 10)).foregroundStyle(Color.meterSecondary)
             }
-            .padding(.horizontal, 20).padding(.top, 27).padding(.bottom, 17).frame(height: 139, alignment: .top)
-            .background(LinearGradient(colors: [theme.accentSoft, .meterPanel], startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.meterBorder, lineWidth: 1))
-            SettingsCard {
-                VStack(spacing: 0) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(text("iconSize")).font(.system(size: 13, weight: .semibold)).frame(minHeight: 19.5)
-                            Text(text("iconSizeDetail")).font(.system(size: 11)).foregroundStyle(Color.meterSecondary).frame(minHeight: 18.15)
-                        }
-                        Spacer()
-                        Text("\(Int(settings.menuBarIconSize)) pt").font(.system(size: 18)).monospacedDigit()
-                            .foregroundStyle(theme.accent)
-                    }
-                    SettingsSlider(value: $settings.menuBarIconSize, range: AppSettings.menuBarIconSizeRange,
-                                   step: 1, label: text("iconSize"))
-                        .padding(.top, 22).padding(.bottom, 6)
-                    HStack { Text("12 pt"); Spacer(); Text("22 pt") }
-                        .font(.system(size: 10)).foregroundStyle(Color.meterTertiary).frame(height: 15).padding(.top, 4)
-                }.padding(18)
+        }
+    }
+
+    private func saveAGYPath() {
+        let path = agyPathDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if settings.agyExecutablePath != path { settings.agyExecutablePath = path }
+        agyPathDraft = path
+    }
+
+    private var menuBarSettings: some View {
+        let language = settings.language
+        let sourceTitle = AgentL10n.text(.menuSource, language)
+        return SettingsCard {
+            SettingsRow(title: sourceTitle, detail: "") {
+                SettingsSelect(title: sourceTitle,
+                               selection: Binding(get: { settings.antigravityEnabled ? settings.menuBarSource : .codex },
+                                                  set: { settings.menuBarSource = $0 }),
+                               options: settings.antigravityEnabled ? MenuBarSource.allCases : [.codex],
+                               width: 209) { AgentL10n.menuBar($0, language) }
+                    .accessibilityIdentifier("settings-menu-source")
             }
-            SettingsNote(text: text("menuNote"), symbol: "circle.inset.filled")
+            SettingsDivider()
+            VStack(spacing: 13) {
+                HStack {
+                    Text(text("iconSize")).font(.system(size: 13, weight: .semibold))
+                    Spacer()
+                    Text("\(Int(settings.menuBarIconSize)) pt").font(.system(size: 15)).monospacedDigit()
+                        .foregroundStyle(brand.accent)
+                }
+                SettingsSlider(value: $settings.menuBarIconSize, range: AppSettings.menuBarIconSizeRange,
+                               step: 1, label: text("iconSize"))
+            }.padding(18)
         }
     }
 
     private var displaySettings: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        let clock = text("pacificClock")
+        let modules = settings.panelOrder(for: layoutAgent)
+        return VStack(alignment: .leading, spacing: 13) {
             SettingsCard {
-                ForEach(Array(settings.dashboardSectionOrder.enumerated()), id: \.element) { index, section in
+                SettingsRow(title: clock, detail: "") {
+                    Toggle(clock, isOn: $settings.showPacificClockCard).toggleStyle(SettingsSwitchStyle())
+                        .accessibilityIdentifier("settings-pacific-clock")
+                }
+            }
+            HStack(spacing: 5) {
+                ForEach(AgentKind.allCases) { agent in
+                    let active = layoutAgent == agent
+                    Button { layoutAgent = agent } label: {
+                        HStack(spacing: 6) {
+                            AgentGlyph(agent: agent)
+                            Text(agent.title).font(.system(size: 12, weight: .semibold))
+                        }
+                        .padding(.horizontal, 12).padding(.vertical, 7)
+                        .foregroundStyle(active ? agent.accent : Color.meterSecondary)
+                        .background(active ? agent.accentSoft : Color.meterControl, in: RoundedRectangle(cornerRadius: 7))
+                    }.buttonStyle(PanelPressStyle()).accessibilityAddTraits(active ? .isSelected : [])
+                }
+            }
+            SettingsCard {
+                ForEach(Array(modules.enumerated()), id: \.element) { index, card in
                     if index > 0 { SettingsDivider() }
-                    moduleRow(section, index: index)
-                        .onDrag { draggedModule = section; return NSItemProvider(object: section.rawValue as NSString) }
-                        .onDrop(of: [.text], isTargeted: nil) { providers in
-                            guard !providers.isEmpty, let source = draggedModule,
-                                  let sourceIndex = settings.dashboardSectionOrder.firstIndex(of: source), source != section else { return false }
-                            settings.moveDashboardSections(fromOffsets: IndexSet(integer: sourceIndex),
-                                                           toOffset: index > sourceIndex ? index + 1 : index)
-                            draggedModule = nil
+                    moduleRow(card, index: index, order: modules)
+                        .draggable("codex-meter:\(card.rawValue)")
+                        .dropDestination(for: String.self) { items, _ in
+                            guard let payload = items.first, payload.hasPrefix("codex-meter:"),
+                                  let source = AgentPanelCard(rawValue: String(payload.dropFirst("codex-meter:".count))),
+                                  modules.contains(source), source != card else { return false }
+                            settings.movePanelCard(source, to: card, for: layoutAgent)
                             return true
                         }
                 }
             }
-            Text(text("reorderHint")).font(.system(size: 10)).foregroundStyle(Color.meterTertiary)
-        }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: settings.dashboardSectionOrder)
-    }
-
-    private func moduleRow(_ section: DashboardSection, index: Int) -> some View {
-        let key = SettingsCopy.sectionKey(section)
-        return VStack(spacing: 0) {
-            HStack(spacing: 11) {
-                Text("⠿").font(.system(size: 19)).foregroundStyle(Color.meterTertiary).frame(width: 18)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(text(key)).font(.system(size: 13, weight: .semibold)).frame(minHeight: 19.5)
-                    Text(text(key + "Detail")).font(.system(size: 10)).foregroundStyle(Color.meterSecondary)
-                        .lineLimit(2).fixedSize(horizontal: false, vertical: true).frame(minHeight: 16.5)
-                }
-                Spacer(minLength: 0)
-                HStack(spacing: 1) {
-                    Button { moveModule(index, by: -1) } label: { Text("↑").frame(width: 21, height: 27) }
-                        .disabled(index == 0).accessibilityLabel(text("moveUp") + " " + text(key))
-                    Button { moveModule(index, by: 1) } label: { Text("↓").frame(width: 21, height: 27) }
-                        .disabled(index == settings.dashboardSectionOrder.count - 1).accessibilityLabel(text("moveDown") + " " + text(key))
-                }.buttonStyle(.plain).font(.system(size: 13)).foregroundStyle(Color.meterSecondary)
-                Toggle(text(key), isOn: visibilityBinding(section)).toggleStyle(SettingsSwitchStyle())
-                    .accessibilityIdentifier("settings-visible-\(section.rawValue)")
-            }.padding(.horizontal, 16).padding(.vertical, 15).frame(minHeight: 71)
-            if section == .monthlyUsage {
-                HStack(spacing: 14) {
-                    HStack(spacing: 8) {
-                        Text(text("defaultPeriod"))
+            if layoutAgent == .codex, settings.isPanelCardVisible(.codexHistory) {
+                SettingsCard {
+                    SettingsRow(title: text("defaultPeriod"), detail: "") {
                         SettingsSelect(title: text("defaultPeriod"), selection: $settings.usageStatisticsPeriod,
-                                       options: UsagePeriod.statisticsPeriods,
-                                       width: settings.language == .simplifiedChinese || settings.language == .traditionalChinese ? 45 : 76, size: 10) {
-                            SettingsCopy.period($0, language: settings.language)
-                        }
+                                       options: UsagePeriod.statisticsPeriods) { SettingsCopy.period($0, language: settings.language) }
                     }
-                    HStack(spacing: 8) {
-                        Text(text("displayRange"))
+                    SettingsDivider()
+                    SettingsRow(title: text("displayRange"), detail: "") {
                         SettingsSelect(title: text("displayRange"),
                                        selection: Binding(get: { settings.usageStatisticsRange(for: settings.usageStatisticsPeriod) },
                                                           set: { settings.setUsageStatisticsRange($0, for: settings.usageStatisticsPeriod) }),
-                                       options: settings.usageStatisticsPeriod.ranges,
-                                       width: settings.language == .simplifiedChinese || settings.language == .traditionalChinese ? (settings.usageStatisticsPeriod == .month ? 99 : 84) : 135,
-                                       size: 10) {
+                                       options: settings.usageStatisticsPeriod.ranges) {
                             SettingsCopy.range($0, period: settings.usageStatisticsPeriod, language: settings.language)
                         }
                     }
-                    Spacer(minLength: 0)
                 }
-                .font(.system(size: 10)).foregroundStyle(Color.meterSecondary)
-                .padding(.leading, 46).padding(.trailing, 18).padding(.bottom, 17)
-                .disabled(!settings.showMonthlyUsageCard).opacity(settings.showMonthlyUsageCard ? 1 : 0.48)
             }
-        }
+        }.animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: modules)
     }
 
-    private func moveModule(_ index: Int, by delta: Int) {
-        let target = index + delta
-        guard settings.dashboardSectionOrder.indices.contains(target) else { return }
-        settings.moveDashboardSections(fromOffsets: IndexSet(integer: index), toOffset: delta > 0 ? target + 1 : target)
+    private func moduleRow(_ card: AgentPanelCard, index: Int, order: [AgentPanelCard]) -> some View {
+        let title = AgentL10n.card(card, settings.language)
+        return HStack(spacing: 11) {
+            Image(systemName: "line.3.horizontal").foregroundStyle(Color.meterTertiary)
+                .font(.system(size: 11)).frame(width: 16).accessibilityHidden(true)
+            Text(title).font(.system(size: 13, weight: .semibold))
+            Spacer(minLength: 0)
+            HStack(spacing: 1) {
+                moveButton("chevron.up", offset: -1, card: card, index: index, order: order, label: text("moveUp") + " " + title)
+                moveButton("chevron.down", offset: 1, card: card, index: index, order: order, label: text("moveDown") + " " + title)
+            }
+            Toggle(title, isOn: Binding(get: { settings.isPanelCardVisible(card) },
+                                        set: { settings.setPanelCardVisible(card, $0) }))
+                .toggleStyle(SettingsSwitchStyle())
+                .accessibilityIdentifier("settings-visible-\(card.rawValue)")
+        }.padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: 49)
     }
 
-    private func visibilityBinding(_ section: DashboardSection) -> Binding<Bool> {
-        switch section {
-        case .quota: $settings.showQuotaCard
-        case .pacificClock: $settings.showPacificClockCard
-        case .tokenActivity: $settings.showTokenActivityCard
-        case .activityOverview: $settings.showActivityOverviewCard
-        case .monthlyUsage: $settings.showMonthlyUsageCard
-        case .usageHeatmap: $settings.showUsageHeatmapCard
-        case .usageSummary: $settings.showUsageSummaryCard
-        case .creditsBalance: $settings.showCreditsBalanceCard
-        case .resetCredits: $settings.showResetCreditsCard
+    private func moveButton(_ symbol: String, offset: Int, card: AgentPanelCard, index: Int, order: [AgentPanelCard], label: String) -> some View {
+        let to = index + offset
+        return Button {
+            guard order.indices.contains(to) else { return }
+            settings.movePanelCard(card, to: order[to], for: layoutAgent)
+        } label: {
+            Image(systemName: symbol).font(.system(size: 9, weight: .semibold)).frame(width: 25, height: 26)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(PanelPressStyle())
+        .foregroundStyle(order.indices.contains(to) ? Color.meterSecondary : Color.meterTertiary.opacity(0.45))
+        .disabled(!order.indices.contains(to))
+        .accessibilityLabel(label)
     }
 
     private var refreshSettings: some View {
@@ -486,14 +460,7 @@ struct SettingsPanelView: View {
                     }
                 }
             }
-            VStack(spacing: 0) {
-                Image(systemName: "arrow.clockwise").font(.system(size: 27)).foregroundStyle(theme.accent)
-                    .frame(width: 56, height: 56).background(theme.accentSoft, in: Circle())
-                    .overlay(Circle().strokeBorder(Color.meterBorder, lineWidth: 1)).padding(.bottom, 19)
-                Text(SettingsCopy.refreshEvery(settings.automaticRefreshIntervalMinutes, language: settings.language))
-                    .font(.system(size: 14, weight: .semibold)).frame(minHeight: 21)
-                Text(text("refreshManual")).font(.system(size: 11)).foregroundStyle(Color.meterSecondary).frame(minHeight: 18.15).padding(.top, 7)
-            }.frame(maxWidth: .infinity).padding(.vertical, 34)
+
         }
     }
 
@@ -503,7 +470,7 @@ struct SettingsPanelView: View {
                 HStack(spacing: 18) {
                     CodexIconView(size: 64)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Codex Meter").font(.system(size: 24, weight: .semibold)).tracking(-0.8).frame(height: 31.2)
+                        Text(L10n.appName).font(.system(size: 24, weight: .semibold)).tracking(-0.8).frame(height: 31.2)
                         Text(text("appDescription")).font(.system(size: 12)).foregroundStyle(Color.meterSecondary)
                             .fixedSize(horizontal: false, vertical: true).frame(minHeight: 19.8)
                     }
@@ -519,7 +486,7 @@ struct SettingsPanelView: View {
                 .background(Color.meterCard.opacity(0.65))
             }
             .padding(1)
-            .background(LinearGradient(stops: [.init(color: theme.accentSoft, location: 0), .init(color: .meterCard, location: 0.65)],
+            .background(LinearGradient(stops: [.init(color: brand.accentSoft, location: 0), .init(color: .meterCard, location: 0.65)],
                                        startPoint: .topLeading, endPoint: .bottomTrailing))
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.meterBorder, lineWidth: 1))
@@ -635,106 +602,8 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     }
 }
 
-private struct SettingsQuotaRing: View {
-    @Environment(\.meterTheme) private var theme
-    var size: CGFloat
-    var lineWidth: CGFloat
-    var fraction: CGFloat = 0.64
-    var startAngle: Double = -90
-    var strokeColor: Color? = nil
-    var trackColor: Color = .meterBorder
-    var body: some View {
-        Circle().stroke(trackColor, lineWidth: lineWidth)
-            .overlay(Circle().trim(from: 0, to: fraction).stroke(strokeColor ?? theme.accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt)).rotationEffect(.degrees(startAngle)))
-            .padding(lineWidth / 2).frame(width: size, height: size)
-    }
-}
-
-private struct SettingsThemeArtwork: View {
-    @EnvironmentObject private var settings: AppSettings
-    let theme: PanelTheme
-    var body: some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 15)
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 5) {
-                    CodexIconView(size: 12)
-                    Text("Codex Meter").font(.system(size: 7, weight: .semibold))
-                    Spacer()
-                    Image(systemName: "arrow.clockwise").font(.system(size: 7))
-                }.padding(.horizontal, 8).frame(height: 24)
-                Rectangle().fill(SettingsPalette.adaptive(0xE3E2EB, 0x494854)).frame(height: 1)
-                Group {
-                    if theme == .quiet { quietArtwork } else { instrumentArtwork }
-                }.padding(.horizontal, 8).padding(.top, 8)
-            }
-            .frame(width: 180, height: 118, alignment: .topLeading)
-            .background(Color.meterCard)
-            .clipped()
-            .overlay(Rectangle().strokeBorder(SettingsPalette.adaptive(0xE3E2EB, 0x494854), lineWidth: 1))
-        }
-        .frame(maxWidth: .infinity).frame(height: 132).clipped()
-        .background(theme == .quiet ? SettingsPalette.adaptive(0xF1F0FA, 0x343343) : SettingsPalette.adaptive(0xEDF3F1, 0x283A35))
-        .foregroundStyle(SettingsPalette.adaptive(0x44444E, 0xE0E0E7))
-        .accessibilityHidden(true)
-    }
-    private var quietArtwork: some View {
-        VStack(spacing: 9) {
-            HStack(spacing: 16) {
-                SettingsQuotaRing(size: 49, lineWidth: 3, fraction: 0.75, startAngle: -135,
-                                  strokeColor: PanelTheme.quiet.accent,
-                                  trackColor: PanelTheme.quiet.accentSoft)
-                    .overlay(HStack(alignment: .firstTextBaseline, spacing: 1) {
-                        Text("64").font(.system(size: 17)); Text("%").font(.system(size: 8))
-                    })
-                VStack(alignment: .leading, spacing: 7) {
-                    Text(SettingsCopy.text("currentQuota", language: settings.language)).font(.system(size: 7, weight: .medium))
-                    Capsule().fill(SettingsPalette.adaptive(0xE5E4ED, 0x52505D)).frame(height: 3)
-                    Capsule().fill(SettingsPalette.adaptive(0xE5E4ED, 0x52505D)).frame(width: 48, height: 3)
-                }
-            }
-            HStack(spacing: 8) {
-                ForEach(0..<3) { _ in
-                    VStack(alignment: .leading, spacing: 5) {
-                        Rectangle().fill(SettingsPalette.adaptive(0xECEBF3, 0x45444E)).frame(height: 1)
-                        Rectangle().fill(SettingsPalette.adaptive(0xE5E4ED, 0x52505D)).frame(width: 32, height: 3)
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-        }
-    }
-    private var instrumentArtwork: some View {
-        VStack(spacing: 8) {
-            HStack {
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text("64").font(.system(size: 21, weight: .medium, design: .monospaced))
-                    Text("%").font(.system(size: 11, design: .monospaced))
-                }
-                Spacer()
-                Text(SettingsCopy.text("currentQuota", language: settings.language)).font(.system(size: 7))
-                    .foregroundStyle(SettingsPalette.adaptive(0x737A78, 0x737A78))
-            }
-            GeometryReader { proxy in
-                Rectangle().fill(PanelTheme.instrument.accentSoft).overlay(alignment: .leading) { Rectangle().fill(PanelTheme.instrument.accent).frame(width: proxy.size.width * 0.64) }
-            }.frame(height: 4)
-            VStack(spacing: 6) {
-                ForEach(0..<3) { _ in
-                    VStack(spacing: 4) {
-                        Rectangle().fill(SettingsPalette.adaptive(0xE6EBE8, 0xE6EBE8)).frame(height: 1)
-                        HStack {
-                            Rectangle().fill(SettingsPalette.adaptive(0xE2E8E4, 0xE2E8E4)).frame(width: 39, height: 2)
-                            Spacer()
-                            Rectangle().fill(SettingsPalette.adaptive(0xE2E8E4, 0xE2E8E4)).frame(width: 37, height: 2)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 private struct SettingsLanguageDialog: View {
-    @Environment(\.meterTheme) private var theme
+    @Environment(\.meterBrand) private var brand
     @Binding var selection: AppLanguage
     let dismiss: () -> Void
     @State private var query = ""
@@ -768,7 +637,7 @@ private struct SettingsLanguageDialog: View {
                                 Text(language.nativeName).font(.system(size: 12, weight: .medium))
                                 Spacer()
                                 Text(language.rawValue).font(.system(size: 9)).foregroundStyle(Color.meterTertiary)
-                                if selection == language { Image(systemName: "checkmark").font(.system(size: 12)).foregroundStyle(theme.accent) }
+                                if selection == language { Image(systemName: "checkmark").font(.system(size: 12)).foregroundStyle(brand.accent) }
                             }.padding(.horizontal, 10).frame(height: 42).contentShape(Rectangle())
                         }.buttonStyle(.plain)
                     }

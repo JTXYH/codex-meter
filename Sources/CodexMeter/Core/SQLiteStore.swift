@@ -6,7 +6,7 @@ import SQLite3
 final class SQLiteStore: @unchecked Sendable {
     static let shared: SQLiteStore = {
         do { return try SQLiteStore(url: defaultURL) }
-        catch { fatalError("Cannot open Codex Meter storage: \(error.localizedDescription)") }
+        catch { fatalError("Cannot open \(L10n.appName) storage: \(error.localizedDescription)") }
     }()
 
     static var defaultURL: URL {
@@ -59,7 +59,7 @@ final class SQLiteStore: @unchecked Sendable {
             try execute("PRAGMA journal_mode = WAL")
             try execute("PRAGMA synchronous = NORMAL")
             let version = try rows("PRAGMA user_version").first?.first?.int ?? 0
-            guard version <= 5 else { throw Failure(message: "This database requires a newer Codex Meter version.") }
+            guard version <= 6 else { throw Failure(message: "This database requires a newer \(L10n.appName) version.") }
             try transaction {
                 try execute("CREATE TABLE IF NOT EXISTS records(namespace TEXT NOT NULL, key TEXT NOT NULL, value BLOB NOT NULL, PRIMARY KEY(namespace,key))")
                 try execute("CREATE TABLE IF NOT EXISTS scan_files(scope TEXT NOT NULL, path TEXT NOT NULL, state BLOB NOT NULL, PRIMARY KEY(scope,path))")
@@ -115,7 +115,14 @@ final class SQLiteStore: @unchecked Sendable {
                       day REAL NOT NULL, scope BLOB NOT NULL, state BLOB NOT NULL,
                       PRIMARY KEY(day,scope))
                     """)
-                try execute("PRAGMA user_version = 5")
+                try execute("""
+                    CREATE TABLE IF NOT EXISTS antigravity_quota_readings(
+                      day REAL NOT NULL, pool TEXT NOT NULL, quota_window TEXT NOT NULL,
+                      observed_at REAL NOT NULL, remaining REAL NOT NULL, reset_at REAL, at_midnight INTEGER NOT NULL,
+                      PRIMARY KEY(day,pool,quota_window,observed_at))
+                    """)
+                try execute("CREATE INDEX IF NOT EXISTS antigravity_quota_observed ON antigravity_quota_readings(observed_at)")
+                try execute("PRAGMA user_version = 6")
             }
         } catch {
             sqlite3_close(connection)
@@ -238,8 +245,10 @@ final class SQLiteStore: @unchecked Sendable {
                   SELECT day FROM daily_usage
                   UNION
                   SELECT strftime('%s', day + ?, 'unixepoch', 'localtime', 'start of day') - ? FROM daily_quota
+                  UNION
+                  SELECT strftime('%s', day + ?, 'unixepoch', 'localtime', 'start of day') - ? FROM antigravity_quota_readings
                 )
-                """, [epoch, epoch]).first!
+                """, [epoch, epoch, epoch, epoch]).first!
             let count = try rows("SELECT COUNT(*) FROM scan_files").first!.first!.int
             let bytes: Int64 = [url, url.map { URL(fileURLWithPath: $0.path + "-wal") }, url.map { URL(fileURLWithPath: $0.path + "-shm") }]
                 .compactMap { $0 }.reduce(0) { sum, file in
@@ -262,6 +271,7 @@ final class SQLiteStore: @unchecked Sendable {
                 try execute("DELETE FROM daily_model_usage WHERE day < ?", [.real(effective.timeIntervalSinceReferenceDate)])
                 try execute("DELETE FROM hourly_model_usage WHERE hour < ?", [.real(effective.timeIntervalSinceReferenceDate)])
                 try execute("DELETE FROM daily_quota WHERE day < ?", [.real(effective.timeIntervalSinceReferenceDate)])
+                try execute("DELETE FROM antigravity_quota_readings WHERE observed_at < ?", [.real(effective.timeIntervalSinceReferenceDate)])
             }
             try execute("PRAGMA wal_checkpoint(TRUNCATE)")
             try execute("VACUUM")

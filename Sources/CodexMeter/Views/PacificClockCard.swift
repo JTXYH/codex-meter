@@ -1,120 +1,78 @@
-import AppKit
-import CoreText
 import SwiftUI
 
-struct PacificClockCard: View {
-    var isPresented = true
-    /// A fixed instant for design and typography previews; the dashboard uses the system clock.
+struct PacificClockPill: View {
+    @EnvironmentObject private var settings: AppSettings
+    let isOpen: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        TimelineView(.periodic(from: Calendar.current.startOfMinute(), by: 60)) { context in
+            let readout = PacificClockReadout(date: context.date, language: settings.language)
+            Button(action: toggle) {
+                HStack(spacing: 4.5) {
+                    Text("PT").meterText(.detail, size: 9, weight: .semibold).foregroundStyle(Color.meterSecondary)
+                    Text(readout.pacificTime.prefix(5)).meterText(.value, size: 10, weight: .semibold, monospaced: true)
+                }
+                .padding(.horizontal, 7).padding(.vertical, 4)
+                .background(Color.meterCard, in: RoundedRectangle(cornerRadius: 7.5))
+                .overlay { RoundedRectangle(cornerRadius: 7.5).strokeBorder(Color.meterBorder) }
+            }
+            .buttonStyle(PanelPressStyle())
+            .help(SettingsCopy.text("pacificClock", language: settings.language))
+            .accessibilityLabel(SettingsCopy.text("pacificClock", language: settings.language))
+            .accessibilityValue(readout.accessibilityValue)
+            .accessibilityAddTraits(isOpen ? .isSelected : [])
+            .accessibilityIdentifier("pacific-clock")
+        }
+        .fixedSize()
+        .meterTypography(for: .pacificClock)
+    }
+}
+
+struct PacificClockPopover: View {
+    @EnvironmentObject private var settings: AppSettings
     var fixedDate: Date?
 
     var body: some View {
         Group {
-            if let fixedDate {
-                PacificClockContent(date: fixedDate)
-            } else if isPresented {
-                TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    // Read wall time on each tick so sleep and clock adjustments cannot accumulate drift.
-                    PacificClockContent(date: .now)
-                }
-            } else {
-                PacificClockContent(date: .now)
-            }
+            if let fixedDate { clock(at: fixedDate) }
+            else { TimelineView(.periodic(from: Date(), by: 1)) { clock(at: $0.date) } }
         }
-        .accessibilityIdentifier("pacific-clock-card")
+        .padding(.horizontal, 13).padding(.vertical, 12)
+        .frame(width: 244)
+        .background(Color.meterCard, in: RoundedRectangle(cornerRadius: 13))
+        .overlay { RoundedRectangle(cornerRadius: 13).strokeBorder(Color.meterBorderStrong) }
+        .shadow(color: .black.opacity(0.17), radius: 13, y: 6)
+        .meterTypography(for: .pacificClock)
+        .accessibilityIdentifier("pacific-clock-popover")
+    }
+
+    private func clock(at date: Date) -> some View {
+        let language = settings.language
+        let readout = PacificClockReadout(date: date, language: language)
+        return
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(SettingsCopy.text("pacificClock", language: language)).fontWeight(.semibold)
+                    Spacer(minLength: 4)
+                    Text(readout.pacificDate).foregroundStyle(Color.meterSecondary)
+                }.meterText(.detail, size: 10.5)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(readout.pacificTime).meterText(.value, size: 22, weight: .bold, monospaced: true)
+                    Text(readout.timeZoneAbbreviation).meterText(.detail, size: 10).foregroundStyle(Color.meterSecondary)
+                }
+                PanelRule()
+                HStack {
+                    Text(SettingsCopy.text("localTime", language: language)).foregroundStyle(Color.meterSecondary)
+                    Spacer(minLength: 4)
+                    Text(readout.localTime).monospacedDigit()
+                }.meterText(.detail, size: 10.5)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(readout.accessibilityValue)
     }
 }
 
-private struct PacificClockContent: View {
-    @EnvironmentObject private var settings: AppSettings
-    @Environment(\.meterTheme) private var theme
-    @Environment(\.meterFontSizes) private var sizes
-    let date: Date
-
-    private var title: String { SettingsCopy.text("pacificClock", language: settings.language) }
-    private var titleScale: CGFloat { CGFloat(sizes.title / MeterTextRole.title.defaultSize) }
-    private var valueScale: CGFloat { CGFloat(sizes.value / MeterTextRole.value.defaultSize) }
-    private var detailScale: CGFloat { CGFloat(sizes.detail / MeterTextRole.detail.defaultSize) }
-    private var clockSize: CGFloat { (theme.isInstrument ? 30 : 32) * valueScale }
-
-    var body: some View {
-        let readout = PacificClockReadout(date: date, language: settings.language)
-        PanelCard {
-            VStack(alignment: .leading, spacing: 0) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        heading
-                        Spacer(minLength: 8)
-                        dateLabel(readout.pacificDate)
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        heading
-                        dateLabel(readout.pacificDate)
-                    }
-                }
-                .frame(minHeight: 20 * titleScale, alignment: .leading)
-
-                clockText(readout.pacificTime)
-                    .meterText(.value, size: theme.isInstrument ? 30 : 32, weight: .medium)
-                    .fixedSize()
-                    .frame(minHeight: 41 * valueScale, alignment: .leading)
-                    .offset(x: leadingOffset(for: readout.pacificTime))
-                    .padding(.top, 9)
-                    .accessibilityIdentifier("pacific-clock-time")
-
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        localLabel
-                        localTime(readout.localTime)
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        localLabel
-                        localTime(readout.localTime)
-                    }
-                }
-                .frame(minHeight: 16 * detailScale, alignment: .leading)
-                .padding(.top, 9)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        // Expose one complete readout on demand, without announcing every second.
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityValue(readout.accessibilityValue)
-    }
-
-    private var heading: some View {
-        Text(title).meterText(.title, size: 13, weight: .semibold).fixedSize()
-    }
-    private func dateLabel(_ value: String) -> some View {
-        Text(value).meterText(.detail, size: 11).monospacedDigit()
-            .foregroundStyle(Color.meterSecondary).fixedSize()
-    }
-    private var localLabel: some View {
-        Text(SettingsCopy.text("localTime", language: settings.language))
-            .meterText(.detail, size: 11).foregroundStyle(Color.meterSecondary).fixedSize()
-    }
-    private func localTime(_ value: String) -> some View {
-        Text(value).meterText(.detail, size: 11).monospacedDigit()
-            .foregroundStyle(Color.meterSecondary).fixedSize()
-    }
-    private func clockText(_ time: String) -> Text {
-        let parts = time.split(separator: ":")
-        return Text(String(parts[0])) + Text(":").foregroundColor(.meterTertiary)
-            + Text(String(parts[1])) + Text(":").foregroundColor(.meterTertiary)
-            + Text(String(parts[2]))
-    }
-
-    /// Align the visible glyph edges, accounting for the first digit, font and text-size settings.
-    private func leadingOffset(for time: String) -> CGFloat {
-        func inkLeft(_ text: String, font: NSFont) -> CGFloat {
-            let line = CTLineCreateWithAttributedString(NSAttributedString(
-                string: String(text.prefix(1)), attributes: [.font: font]))
-            return CTLineGetBoundsWithOptions(line, .useGlyphPathBounds).minX
-        }
-        let valueFont = theme.isInstrument
-            ? NSFont(name: "Menlo-Bold", size: clockSize) ?? .monospacedSystemFont(ofSize: clockSize, weight: .bold)
-            : NSFont.monospacedDigitSystemFont(ofSize: clockSize, weight: .medium)
-        return inkLeft(title, font: .systemFont(ofSize: 13 * titleScale, weight: .semibold))
-            - inkLeft(time, font: valueFont)
-    }
+private extension Calendar {
+    func startOfMinute() -> Date { dateInterval(of: .minute, for: Date())?.start ?? Date() }
 }

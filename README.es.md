@@ -1,80 +1,86 @@
-# Codex Meter 2.0
+# AgentMeter
 
 [简体中文](README.md) · [繁體中文](README.zh-Hant.md) · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · Español
 
-<img src="Resources/AppIcon.png" alt="Icono de Codex Meter" width="96">
+<img src="Resources/AppIcon.png" alt="Icono de AgentMeter" width="96">
 
-Aplicación nativa para la barra de menús de macOS que muestra la cuota de tu cuenta de Codex, el uso entre dispositivos y los tokens en tiempo real de este Mac. Haz clic en la barra de menús para abrir el panel.
+Aplicación nativa para la barra de menús de macOS que reúne en un solo panel las cuotas de **Codex** y **Antigravity**, el uso multidispositivo de Codex, los tokens en tiempo real y la actividad local de Antigravity. Haz clic en la barra de menús para abrir el panel.
 
-Codex Meter es un proyecto independiente de código abierto, sin afiliación con OpenAI.
+AgentMeter evoluciona a partir de Codex Meter y es un proyecto independiente de código abierto, sin afiliación con OpenAI ni con Google.
 
-[Descargar v2.0.0](https://github.com/JTXYH/codex-meter/releases/download/v2.0.0/CodexMeter-2.0.0-macOS.zip) · [Notas de la versión](https://github.com/JTXYH/codex-meter/releases/tag/v2.0.0) · [Informar de un problema](https://github.com/JTXYH/codex-meter/issues)
+[Descargar última versión](https://github.com/JTXYH/codex-meter/releases/latest) · [Todas las versiones](https://github.com/JTXYH/codex-meter/releases) · [Informar de un problema](https://github.com/JTXYH/codex-meter/issues)
 
 ## Capturas
 
 Las capturas usan datos de demostración.
 
-| A · Panel ligero | B · Panel de datos |
+| Panel de Codex | Panel de Antigravity |
 | --- | --- |
-| ![Panel ligero](docs/images/panel-light.png) | ![Panel de datos](docs/images/panel-data.png) |
+| ![Panel de Codex](docs/images/panel-codex.png) | ![Panel de Antigravity](docs/images/panel-antigravity.png) |
 
-![Centro de ajustes compartido](docs/images/settings.png)
+![Centro de ajustes unificado](docs/images/settings.png)
 
 ## Funciones
 
-- **Dos temas:** un anillo morado en el panel ligero y una escala horizontal verde en el panel de datos. Los ajustes adoptan el color de acento del tema. Ambos admiten apariencia del sistema, clara y oscura.
-- **Cuota y restablecimiento:** la barra de menús prioriza la cuota restante de 5 horas y usa la semanal cuando es la única disponible. El panel muestra los periodos y las horas de restablecimiento que devuelve la cuenta. Puedes personalizar los mensajes de uso disponible, cuota baja y espera de restablecimiento.
-- **Detalle de hoy:** lectura incremental de contadores locales cada 5 segundos, con entrada, salida, entrada en caché y detalle por modelo. *Uso de hoy* acumula el consumo desde la medianoche local del Mac y se actualiza al consultar la cuota. Haz clic en el porcentaje para ver cuánto consumiste antes y después de usar una tarjeta de restablecimiento.
-- **Historial de la cuenta:** totales diarios, semanales, mensuales y anuales de tokens desde los endpoints oficiales de la cuenta, incluidos otros dispositivos y tareas en la nube. Muestra nombres de modelos, etiquetas Fast y porcentajes de uso cuando los datos lo permiten.
-- **Actividad:** ayer, los últimos 7 días, el mes actual, un mapa de calor de 120 días y los tokens acumulados, rachas y tarea individual más larga que proporciona la cuenta.
-- **Tarjetas de restablecimiento:** cantidad disponible y fecha y hora de caducidad de cada tarjeta, obtenidas del endpoint oficial y ordenadas por caducidad. Son de solo lectura; la aplicación no canjea tarjetas ni restablece cuotas.
-- **Saldo de Credits:** saldo para uso adicional, con la conversión indicada más abajo.
-- **Ajustes compartidos:** visibilidad y orden de tarjetas mediante arrastre, tamaño del anillo de la barra de menús, tamaño de letra global o por tarjeta, frecuencia de actualización, inicio, idioma y limpieza de datos locales.
-- **Actualizaciones y privacidad:** actualizaciones dentro de la aplicación con Sparkle. El correo se oculta por defecto; haz clic para mostrarlo temporalmente. Al cerrar el panel vuelve a ocultarse.
+- **Panel multiagente y barra de menús:** cambia entre **Codex** (verde esmeralda) y **Antigravity** (azul cobalto) desde el dock superior. El tono de la cabecera, los bordes, las barras de progreso y el centro de ajustes se adaptan al agente activo, con soporte para apariencia del sistema, clara y oscura. La barra de menús muestra cápsulas horizontales y porcentajes restantes para **Solo Codex**, **Solo Antigravity** o **Codex + AGY (Gemini primero)**, con tamaño ajustable (12–22 pt) y aviso en rojo por debajo del 30 % o ante errores.
+- **Cuota y restablecimiento de Codex:** prioriza la ventana de 5 horas y recurre a la semanal cuando es la única disponible, junto con el resumen semanal restante. Permite personalizar los mensajes de uso disponible, cuota baja y espera de restablecimiento.
+- **Detalle de hoy de Codex:** lectura incremental cada 5 segundos de los contadores locales de tokens (entrada, salida, caché y lista desplegable de *Modelos de hoy*). *Uso de hoy* registra el consumo desde la medianoche local del Mac por cuenta; haz clic en el porcentaje para ver cuánto consumiste antes y después de una tarjeta de reinicio.
+- **Créditos, historial y actividad de Codex:** *Créditos y tarjetas de reinicio* agrupa el saldo de Credits (`1 Credit = US$0.04`) y las tarjetas de reinicio de solo lectura con sus fechas de caducidad. *Historial de la cuenta* muestra totales diarios, semanales, mensuales y anuales entre dispositivos, modelos, etiquetas Fast y porcentajes por peso de `credits`. *Actividad de la cuenta* reúne ayer, últimos 7 días, este mes, mapa de calor de 120 días, racha actual, tokens acumulados, pico diario y tarea individual más larga.
+- **Cuota y consumo diario de Antigravity:** ejecuta `agy usage --json` para mostrar **Gemini** (tarjetas de 5 horas y semanal) y **Claude & GPT** (resumen compacto 3P) con sus horas de restablecimiento. *Cuota consumida hoy* registra el gasto local desde la medianoche con **suavizado por ciclo** para rebotes dinámicos y reinicios; haz clic en cada grupo para ver el detalle por ciclo.
+- **Actividad local y conversaciones recientes de Antigravity:** lectura local en modo solo lectura de Antigravity de escritorio y Antigravity CLI para mostrar conversaciones totales, pasos acumulados, tamaño de caché, reparto escritorio/CLI, mapa de calor de pasos de 120 días y las 5 conversaciones más recientes.
+- **Reloj en cabecera y ajustes unificados:** cápsula opcional de hora del Pacífico (`PT`) con cambio automático al horario de verano y hora local, además del botón *Actualizar todo*. Permite configurar visibilidad y orden de tarjetas por agente (arrastre o flechas), tamaño de texto global o por módulo, intervalo de actualización (1–1440 min), modo de inicio, activación de Antigravity y ruta de `agy`, idioma y limpieza de datos locales.
+- **Actualizaciones y privacidad:** actualizaciones integradas mediante Sparkle. El correo de Codex se oculta por defecto, se muestra durante 15 segundos al hacer clic y vuelve a ocultarse al cerrar el panel o cambiar de agente.
 
 La interfaz admite chino simplificado, chino tradicional, inglés, japonés, coreano y español. En el primer inicio sigue el idioma preferido del sistema y usa inglés si no hay coincidencia.
 
 ## Instalación y uso
 
-Requiere macOS 14 Sonoma o posterior. La compilación Universal es compatible con Apple Silicon e Intel. Instala primero la [aplicación de escritorio o CLI de Codex](https://github.com/openai/codex) e inicia sesión con una cuenta de ChatGPT.
+Requiere macOS 14 Sonoma o posterior. La compilación Universal es compatible con Apple Silicon e Intel.
 
-1. Descarga el ZIP de [GitHub Releases](https://github.com/JTXYH/codex-meter/releases/latest), descomprímelo y mueve `CodexMeter.app` a Aplicaciones.
-2. Abre Codex Meter y haz clic en su anillo de cuota en la barra de menús.
-3. El botón superior derecho actualiza los datos; el engranaje inferior izquierdo abre los ajustes; el botón de encendido inferior derecho cierra la aplicación.
+- **Codex:** instala la [aplicación de escritorio o CLI de Codex](https://github.com/openai/codex) e inicia sesión con una cuenta de ChatGPT.
+- **Antigravity** (opcional): instala e inicia sesión en la CLI de Antigravity (`agy`) para leer las cuotas; también puedes desactivar Antigravity o indicar la ruta de `agy` en Ajustes → General.
+
+Pasos:
+
+1. Descarga el ZIP desde [GitHub Releases](https://github.com/JTXYH/codex-meter/releases/latest), descomprímelo y mueve `CodexMeter.app` (mostrada como **AgentMeter**) a Aplicaciones.
+2. Abre la aplicación, haz clic en las cápsulas de la barra de menús y alterna entre Codex y Antigravity desde el dock superior.
+3. Usa el botón superior derecho para actualizar todos los agentes activos, la cápsula `PT` para consultar la hora del Pacífico y local, el engranaje inferior izquierdo para los ajustes y el botón de encendido inferior derecho para salir.
 4. Elige inicio manual, al iniciar sesión o junto con Codex. Las dos últimas opciones son excluyentes. Seguir a Codex requiere la aplicación empaquetada y puede necesitar permiso para su ayudante en segundo plano en Ítems de inicio y extensiones de macOS.
 
-El script de compilación usa firma ad-hoc por defecto, lo que no implica notarización de Apple. Si macOS bloquea el primer inicio, comprueba el origen y el archivo de verificación SHA-256 de la versión antes de usar Abrir igualmente en Ajustes del Sistema → Privacidad y seguridad.
+El script de compilación usa firma ad-hoc por defecto, lo que no implica notarización de Apple. Si macOS bloquea el primer inicio, comprueba el origen y el archivo SHA-256 de la versión antes de usar Abrir igualmente en Ajustes del Sistema → Privacidad y seguridad.
 
-Las versiones de distribución permiten buscar actualizaciones en Acerca de y actualizaciones y las comprueban automáticamente cada 6 horas. Sparkle verifica los paquetes antes de instalarlos. Las compilaciones de desarrollo no realizan comprobaciones automáticas.
+Las versiones publicadas permiten buscar actualizaciones en Información y las comprueban automáticamente cada 6 horas. Sparkle verifica los paquetes antes de instalarlos. Las compilaciones de desarrollo no realizan comprobaciones automáticas.
 
 ## Origen y significado de los datos
 
 | Datos | Origen y criterio |
 | --- | --- |
-| Cuenta, cuota y restablecimientos | `app-server` oficial del CLI local de Codex: `account/read` y `account/rateLimits/read`. |
-| Tokens históricos, mapa de calor y resumen | Estadísticas de la cuenta de `account/usage/read`. Las fechas sin datos quedan sin datos; no se completan con registros locales. |
-| Modelos históricos y porcentajes | Endpoint oficial de la cuenta `daily-token-usage-breakdown`. Cada porcentaje es la suma de los pesos `credits` del modelo dividida por la suma de todos los pesos de la misma respuesta. No representa tokens ni costes en dólares. Si faltan pesos, se muestran los modelos sin porcentaje. |
-| Tokens y modelos de hoy | Eventos de contadores del día en los registros locales de sesiones y archivos de Codex. Solo cubren este Mac. |
-| Tarjetas de restablecimiento | `rateLimitResetCredits` de `account/rateLimits/read`. La cantidad usa `availableCount`; las caducidades proceden del detalle de tarjetas disponibles. Si falta el detalle, se conserva la cantidad oficial y se muestra un aviso. |
-| Saldo de Credits | Credits oficiales convertidos para su visualización a una tasa fija de `1 Credit = US$0.04`. Es independiente del coste de API calculado por tokens. |
+| Cuenta, cuota y restablecimientos de Codex | `app-server` oficial del CLI local de Codex: `account/read` y `account/rateLimits/read`. |
+| Tokens históricos, mapa de calor y resumen de Codex | Estadísticas de la cuenta de `account/usage/read`. Las fechas sin datos quedan vacías; no se completan con registros locales. |
+| Modelos históricos y porcentajes de Codex | Endpoint oficial `daily-token-usage-breakdown`. Cada porcentaje es la suma de los pesos `credits` del modelo dividida por todos los pesos de la misma respuesta; no representa tokens ni coste en dólares. Si faltan pesos, solo se muestran los nombres de los modelos. |
+| Tokens y modelos de hoy de Codex | Eventos de contadores del día en los registros locales de sesiones y archivos de Codex (solo este Mac). |
+| Tarjetas de reinicio y saldo de Credits | Las tarjetas provienen de `rateLimitResetCredits` en `account/rateLimits/read` (solo lectura; no canjea tarjetas). Los Credits se convierten a una tasa fija de `1 Credit = US$0.04` y son independientes del coste de API por tokens. |
+| Cuotas y restablecimientos de Antigravity | Ejecuta `agy usage --json` localmente para leer las ventanas de 5 horas y semanal de Gemini y Claude & GPT. Busca `agy` en la ruta configurada, `PATH`, `~/.local/bin/agy`, `/opt/homebrew/bin/agy` y `/usr/local/bin/agy`. |
+| Cuota consumida hoy de Antigravity | Lecturas locales de `agy` registradas desde la medianoche local del Mac, sumadas por ciclo con suavizado de rebotes dinámicos. |
+| Actividad local y conversaciones recientes de Antigravity | Lectura de solo lectura de `conversation_summaries.db` y del tamaño de `conversations/` en `~/.gemini/antigravity/` (escritorio) y `~/.gemini/antigravity-cli/` (CLI). |
 
-Los recuentos de tokens de hoy y del historial comparten **límites de día en UTC** para evitar que el «hoy» local se solape con el «ayer» de la cuenta. Las semanas van de lunes a domingo en UTC. Los restablecimientos y las caducidades se muestran en la zona horaria actual del Mac. Los totales históricos, incluido cualquier dato de hoy, solo usan la respuesta de la cuenta; nunca se les suman los contadores locales en tiempo real.
+Los recuentos de tokens de hoy y del historial de Codex comparten **límites de día en UTC** (semanas de lunes a domingo en UTC) para evitar solapamientos entre el «hoy» local y el «ayer» de la cuenta; los totales históricos nunca suman contadores locales en tiempo real. La *Cuota consumida hoy* de Codex y Antigravity y el mapa de calor de 120 días de Antigravity utilizan el **calendario y la medianoche locales** del Mac; las horas de restablecimiento y caducidad usan la zona horaria actual del Mac.
 
-Se han eliminado el cálculo de costes de API y sus ajustes. Las sesiones con API key o Amazon Bedrock pueden no ofrecer cuotas de ChatGPT, historial de modelos o tarjetas. Las respuestas también pueden llegar con retraso o sin algunos campos. Si una actualización falla, se conservan los últimos datos válidos; si falla la primera carga, se ofrece reintentar.
+Las sesiones con API key o Amazon Bedrock pueden no ofrecer cuotas de ChatGPT, historial de modelos o tarjetas. Las respuestas también pueden llegar con retraso o sin algunos campos. Si una actualización falla, se conservan los últimos datos válidos; si falla la primera carga, se ofrece reintentar.
 
 ## Almacenamiento local y privacidad
 
-Los ajustes, contadores locales y posiciones de lectura se guardan en:
+Los ajustes, contadores locales, posiciones de lectura y lecturas locales de cuota se guardan en:
 
 ```text
 ~/Library/Application Support/CodexMeter/meter.sqlite
 ```
 
-SQLite utiliza WAL y transacciones. La aplicación guarda en el Mac las lecturas de cuota del día por cuenta para continuar el cálculo al reiniciarse. Las respuestas completas de la cuenta, el historial de tokens y los resultados de modelos solo se mantienen en memoria. La aplicación extrae contadores de uso de los registros sin guardar ni subir el texto de las conversaciones.
+Al actualizar desde versiones anteriores de Codex Meter se conservan automáticamente esta ruta y tus preferencias. SQLite utiliza WAL y transacciones. Las instantáneas completas de la cuenta de Codex, el historial de tokens y los resultados de modelos solo permanecen en memoria. La aplicación no guarda ni sube el texto de las conversaciones, y abre las bases de datos cerradas de Antigravity en modo de solo lectura inmutable para no generar archivos WAL/SHM adicionales.
 
-Las peticiones de modelos usan la sesión existente de ChatGPT en `$CODEX_HOME/auth.json` (por defecto, `~/.codex/auth.json`). Tras comprobar la identidad de la cuenta, se envían a `chatgpt.com`. Los tokens de acceso no se guardan en la base de datos ni en los registros de la aplicación.
+Las peticiones de historial de modelos de Codex utilizan la sesión existente de ChatGPT en `$CODEX_HOME/auth.json` (por defecto, `~/.codex/auth.json`). Tras comprobar la identidad de la cuenta, se envían a `chatgpt.com`. Los tokens de acceso no se escriben en la base de datos ni en los registros.
 
-En Ajustes → Datos locales puedes eliminar estadísticas guardadas por antigüedad o borrarlas todas. Se conservan los registros originales de Codex, las estadísticas de la cuenta y los ajustes. El límite de limpieza persiste para que los eventos antiguos no vuelvan a importarse al reiniciar.
+En Ajustes → Datos locales puedes eliminar las estadísticas locales guardadas (tokens locales de Codex y lecturas diarias de cuota de Codex y Antigravity) por antigüedad o borrarlas todas, conservando los registros originales de Codex y Antigravity, el historial de la cuenta y los ajustes. El límite de limpieza persiste para no volver a importar eventos antiguos al reiniciar.
 
 No adjuntes tokens de acceso, `auth.json`, correos completos ni respuestas originales de la cuenta a incidencias públicas.
 
@@ -88,14 +94,14 @@ cd codex-meter
 ./scripts/build-app.sh release
 ```
 
-El resultado se guarda en `dist/CodexMeter.app`. Cada compilación elimina primero los artefactos anteriores del directorio `dist/` del proyecto. El CLI seleccionado manualmente tiene prioridad. La búsqueda automática prefiere el incluido en la aplicación de escritorio Codex/ChatGPT y después revisa las rutas de instalación habituales.
+El resultado se guarda en `dist/CodexMeter.app` (mostrada como **AgentMeter**). Cada compilación elimina primero los artefactos anteriores de `dist/`. El CLI de Codex seleccionado manualmente tiene prioridad; la búsqueda automática prefiere el incluido en la aplicación de escritorio Codex/ChatGPT y luego revisa las rutas habituales.
 
 ```bash
 swift run CodexMeter
 swift test
 ```
 
-Consulta la [guía de publicación](docs/releasing.md) para empaquetar y firmar. `master` contiene la versión 2.0. El `master` publicado antes de esta versión se conserva en la [rama V1.0](https://github.com/JTXYH/codex-meter/tree/V1.0).
+Consulta la [guía de publicación](docs/releasing.md) para empaquetar y firmar. La versión 1.x anterior se conserva en la [rama V1.0](https://github.com/JTXYH/codex-meter/tree/V1.0).
 
 ## Licencia
 

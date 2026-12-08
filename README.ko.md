@@ -1,80 +1,86 @@
-# Codex Meter 2.0
+# AgentMeter
 
 [简体中文](README.md) · [繁體中文](README.zh-Hant.md) · [English](README.en.md) · [日本語](README.ja.md) · 한국어 · [Español](README.es.md)
 
-<img src="Resources/AppIcon.png" alt="Codex Meter 아이콘" width="96">
+<img src="Resources/AppIcon.png" alt="AgentMeter 아이콘" width="96">
 
-Codex 계정의 남은 한도, 기기 간 사용 기록, 이 Mac의 실시간 Token 수를 확인하는 네이티브 macOS 메뉴 막대 앱입니다. 메뉴 막대 항목을 클릭하면 패널이 열립니다.
+**Codex**와 **Antigravity**의 남은 할당량, 기기 간 Codex 사용 기록, 이 Mac의 실시간 Token 수, 로컬 Antigravity 활동을 한곳에서 확인하는 네이티브 macOS 메뉴 막대 앱입니다. 메뉴 막대 항목을 클릭하면 패널이 열립니다.
 
-Codex Meter는 OpenAI와 제휴하지 않은 독립 오픈 소스 프로젝트입니다.
+AgentMeter는 Codex Meter에서 발전한 독립 오픈 소스 프로젝트이며 OpenAI 및 Google과 제휴하지 않았습니다.
 
-[v2.0.0 다운로드](https://github.com/JTXYH/codex-meter/releases/download/v2.0.0/CodexMeter-2.0.0-macOS.zip) · [릴리스 노트](https://github.com/JTXYH/codex-meter/releases/tag/v2.0.0) · [문제 신고](https://github.com/JTXYH/codex-meter/issues)
+[최신 버전 다운로드](https://github.com/JTXYH/codex-meter/releases/latest) · [모든 릴리스](https://github.com/JTXYH/codex-meter/releases) · [문제 신고](https://github.com/JTXYH/codex-meter/issues)
 
 ## 화면
 
 스크린샷에는 데모 데이터를 사용했습니다.
 
-| A · 간결한 패널 | B · 데이터 패널 |
+| Codex 패널 | Antigravity 패널 |
 | --- | --- |
-| ![간결한 패널](docs/images/panel-light.png) | ![데이터 패널](docs/images/panel-data.png) |
+| ![Codex 패널](docs/images/panel-codex.png) | ![Antigravity 패널](docs/images/panel-antigravity.png) |
 
 ![통합 설정 화면](docs/images/settings.png)
 
 ## 기능
 
-- **두 가지 테마:** 보라색 원형 게이지의 간결한 패널과 초록색 가로 게이지의 데이터 패널. 설정의 강조색도 테마를 따르며, 시스템 설정·라이트·다크 모드를 지원합니다.
-- **한도와 초기화 시간:** 메뉴 막대는 5시간 한도를 우선 표시하고, 주간 한도만 있으면 이를 표시합니다. 패널에는 계정에서 받은 한도 구간과 초기화 시간이 나타납니다. 사용 가능, 한도 부족, 초기화 대기 상태의 문구를 직접 설정할 수 있습니다.
-- **오늘의 상세 정보:** 본 기기의 Token 카운터를 5초마다 증분으로 읽어 입력, 출력, 캐시 입력, 모델별 내역을 보여 줍니다. ‘오늘 사용량’은 Mac의 현지 자정부터 계산하며 한도를 새로 고칠 때마다 갱신됩니다. 백분율을 클릭하면 초기화 카드 사용 전후의 사용량을 확인할 수 있습니다.
-- **계정 사용 기록:** 공식 계정 API의 일·주·월·연간 Token 합계로, 다른 기기와 클라우드 작업을 포함합니다. 모델명, Fast 표시, 응답 데이터가 지원하는 사용 비율을 보여 줍니다.
-- **활동:** 어제, 최근 7일, 이번 달 사용량과 120일 히트맵, 계정에서 제공하는 누적 Token·연속 사용 일수·최장 단일 작업.
-- **초기화 카드:** 공식 API의 사용 가능 수량과 각 카드의 만료 날짜·시간을 만료 순서대로 표시합니다. 조회 전용이며 카드 사용이나 한도 초기화를 실행하지 않습니다.
-- **Credits 잔액:** 추가 사용 잔액을 표시합니다. 환산 기준은 아래 표를 참고하세요.
-- **통합 설정:** 카드 표시와 드래그 정렬, 메뉴 막대 원형 아이콘 크기, 전체 또는 카드별 글자 크기, 새로 고침 간격, 시작 방식, 언어, 로컬 데이터 정리.
-- **업데이트와 개인정보:** Sparkle을 통한 앱 내 업데이트. 이메일은 기본적으로 가려지며 클릭하면 잠시 표시되고, 패널을 닫으면 다시 숨겨집니다.
+- **멀티 Agent 패널과 메뉴 막대:** 상단 Agent Dock에서 **Codex**(에메랄드 그린)와 **Antigravity**(코발트 블루)를 바로 전환할 수 있습니다. 상단 배경 톤, 진행 막대, 설정 강조색이 선택한 Agent에 맞춰 바뀌며 시스템·라이트·다크 모드를 지원합니다. 메뉴 막대는 가로 진행 캡슐과 남은 백분율을 표시하며 ‘Codex만’, ‘Antigravity만’, ‘Codex + AGY (Gemini 우선)’ 중 선택할 수 있습니다. 아이콘 크기는 12–22 pt로 조절할 수 있고, 잔여량이 30% 미만이거나 오류가 발생하면 빨간색으로 강조됩니다.
+- **Codex 할당량과 초기화 시간:** 5시간 한도와 초기화 시간을 우선 표시하고 주간 한도만 있으면 자동으로 전환합니다. 주간 잔여 진행률도 함께 보여 주며, 사용 가능·한도 부족·초기화 대기 문구를 직접 설정할 수 있습니다.
+- **Codex 오늘의 상세 정보:** 로컬 Token 카운터를 5초마다 증분으로 읽어 입력, 출력, 캐시 입력, 접고 펼칠 수 있는 ‘오늘의 모델’을 보여 줍니다. ‘오늘 사용량’은 Mac 현지 자정부터 계정별로 기록되며 백분율을 클릭하면 초기화 카드 사용 전후의 사용량을 확인할 수 있습니다.
+- **Codex 크레딧, 계정 기록, 활동:** ‘크레딧과 초기화 카드’에서 Credits 잔액(`1 Credit = US$0.04`)과 조회 전용 초기화 카드(사용 가능 수량 및 만료 시각)를 함께 보여 줍니다. ‘계정 기록’은 일·주·월·연간 크로스 디바이스 Token 합계, 모델명, Fast 표시, `credits` 가중치 비율을 제공합니다. ‘계정 활동’은 어제·최근 7일·이번 달 요약, 120일 히트맵, 연속 사용 일수, 누적 Token, 일일 최고치, 최장 단일 작업을 통합 표시합니다.
+- **Antigravity 할당량과 오늘 소비량:** 로컬 `agy`를 호출해 **Gemini**(5시간·주간 듀얼 카드)와 **Claude & GPT**(3P 요약 바)의 남은 한도와 초기화 시간을 표시합니다. ‘오늘 사용한 할당량’은 현지 자정부터 추적하며 **주기별 보정**으로 같은 주기 내 동적 반등과 주기 초기화를 처리합니다. 각 풀 행을 클릭하면 창별 주기 상세 내역을 펼칠 수 있습니다.
+- **Antigravity 로컬 활동과 최근 대화:** 이 Mac의 Antigravity 데스크톱과 Antigravity CLI 기록을 읽기 전용으로 스캔해 총 대화 수, 누적 단계, 캐시 용량, 데스크톱/CLI 비중, 120일 단계 히트맵, 최근 대화 5건을 보여 줍니다.
+- **상단 시계와 통합 설정:** 상단에 선택형 태평양 시간(`PT`) 팝오버(서머타임 자동 적용 + 현지 시간)와 ‘모두 새로 고침’ 버튼을 제공합니다. 설정 화면에서는 Agent별 카드 표시 여부 및 드래그/화살표 정렬, 전체 또는 카드별 글자 크기, 자동 새로 고침 간격(1–1440분), 시작 방식, Antigravity 활성화 및 `agy` 경로 지정, 언어, 로컬 데이터 정리를 관리할 수 있습니다.
+- **업데이트와 개인정보:** 릴리스 빌드는 Sparkle을 통한 앱 내 업데이트를 지원합니다. Codex 이메일은 기본적으로 가려지며 클릭하면 15초 동안만 표시되고, 패널을 닫거나 Agent를 전환하면 다시 숨겨집니다.
 
-중국어 간체·번체, 영어, 일본어, 한국어, 스페인어를 지원합니다. 처음 실행할 때 시스템의 선호 언어를 따르며, 일치하는 언어가 없으면 영어를 사용합니다.
+중국어 간체·번체, 영어, 일본어, 한국어, 스페인어를 지원합니다. 처음 실행할 때 시스템의 선호 언어를 따르며 일치하는 언어가 없으면 영어를 사용합니다.
 
 ## 설치와 사용
 
-macOS 14 Sonoma 이상이 필요합니다. Universal 빌드는 Apple Silicon과 Intel Mac을 지원합니다. 먼저 [Codex 데스크톱 앱 또는 CLI](https://github.com/openai/codex)를 설치하고 ChatGPT 계정으로 로그인하세요.
+macOS 14 Sonoma 이상이 필요합니다. Universal 빌드는 Apple Silicon과 Intel Mac을 지원합니다.
 
-1. [GitHub Releases](https://github.com/JTXYH/codex-meter/releases/latest)에서 ZIP을 다운로드해 압축을 푼 뒤 `CodexMeter.app`을 응용 프로그램 폴더로 옮깁니다.
-2. Codex Meter를 실행하고 메뉴 막대의 한도 링을 클릭합니다.
-3. 오른쪽 위 버튼으로 새로 고침, 왼쪽 아래 톱니바퀴로 설정 열기, 오른쪽 아래 전원 버튼으로 종료할 수 있습니다.
-4. 설정에서 수동 시작, 로그인 시 시작, Codex와 함께 시작·종료를 선택합니다. 마지막 두 방식은 동시에 켤 수 없습니다. Codex 연동에는 패키징된 앱이 필요하며, macOS의 로그인 항목 및 확장 프로그램에서 백그라운드 도우미를 허용해야 할 수 있습니다.
+- **Codex:** 먼저 [Codex 데스크톱 앱 또는 CLI](https://github.com/openai/codex)를 설치하고 ChatGPT 계정으로 로그인하세요.
+- **Antigravity**(선택): Antigravity CLI(`agy`)를 설치하고 로그인하면 할당량을 읽을 수 있습니다. 사용하지 않는다면 ‘설정 → 일반’에서 끄거나 `agy` 경로를 직접 지정할 수 있습니다.
 
-빌드 스크립트는 기본적으로 ad-hoc 서명을 사용하며, Apple 공증을 의미하지 않습니다. 처음 실행할 때 macOS가 차단하면 배포 출처와 Release의 SHA-256 체크섬을 확인한 뒤 시스템 설정 → 개인정보 보호 및 보안의 허용 옵션을 사용하세요.
+사용 방법:
 
-릴리스 빌드는 정보 및 업데이트에서 업데이트를 확인할 수 있고, 6시간마다 자동으로 확인합니다. Sparkle이 업데이트 패키지를 검증한 후 설치합니다. 개발 빌드는 자동 확인을 하지 않습니다.
+1. [GitHub Releases](https://github.com/JTXYH/codex-meter/releases/latest)에서 ZIP을 다운로드해 압축을 푼 뒤 `CodexMeter.app`(표시 이름: **AgentMeter**)을 응용 프로그램 폴더로 옮깁니다.
+2. 앱을 실행하고 메뉴 막대의 캡슐을 클릭해 패널을 연 뒤, 상단 Agent Dock에서 Codex와 Antigravity를 전환합니다.
+3. 오른쪽 위 버튼으로 활성화된 모든 Agent를 새로 고치고, `PT` 배지로 태평양·현지 시간을 확인하며, 왼쪽 아래 톱니바퀴로 설정을 열고 오른쪽 아래 전원 버튼으로 종료할 수 있습니다.
+4. 설정에서 수동 시작, 로그인 시 시작, Codex와 함께 시작·종료를 선택합니다. 마지막 두 방식은 동시에 켤 수 없으며, Codex 연동에는 패키징된 앱이 필요하고 macOS의 ‘로그인 항목 및 확장 프로그램’에서 백그라운드 도우미를 허용해야 할 수 있습니다.
+
+빌드 스크립트는 기본적으로 ad-hoc 서명을 사용하며 Apple 공증을 의미하지 않습니다. 처음 실행할 때 macOS가 차단하면 배포 출처와 Release의 SHA-256 체크섬을 확인한 뒤 ‘시스템 설정 → 개인정보 보호 및 보안’의 허용 옵션을 사용하세요.
+
+릴리스 빌드는 ‘정보 및 업데이트’에서 업데이트를 확인할 수 있고 6시간마다 자동으로 확인합니다. Sparkle이 업데이트 패키지를 검증한 후 설치합니다. 개발 빌드는 자동 확인을 하지 않습니다.
 
 ## 데이터 출처와 집계 기준
 
 | 데이터 | 출처와 의미 |
 | --- | --- |
-| 계정, 한도, 초기화 시간 | 본 기기 Codex CLI의 공식 `app-server`: `account/read`, `account/rateLimits/read`. |
-| Token 기록, 히트맵, 계정 요약 | `account/usage/read`가 제공하는 계정 통계. 누락된 날짜를 로컬 기록으로 채우지 않습니다. |
-| 과거 모델과 사용 비율 | 공식 계정의 `daily-token-usage-breakdown`. 같은 응답 안에서 각 모델의 `credits` 가중치 합을 전체 가중치 합으로 나눕니다. Token 비율이나 달러 비용이 아닙니다. 가중치가 불완전하면 모델명만 표시합니다. |
-| 오늘의 Token과 모델 내역 | 본 기기 Codex 세션·보관 로그의 당일 카운터 이벤트. 이 Mac만 포함합니다. |
-| 초기화 카드 | `account/rateLimits/read`의 `rateLimitResetCredits`. 수량은 `availableCount`, 만료 시간은 사용 가능한 카드의 상세 정보에서 가져옵니다. 상세 정보가 없으면 공식 수량을 유지하고 안내를 표시합니다. |
-| Credits 잔액 | 공식 Credits 잔액을 고정 비율 `1 Credit = US$0.04`로 환산해 표시합니다. Token 기반 API 비용과는 별개입니다. |
+| Codex 계정, 한도, 초기화 시간 | 본 기기 Codex CLI의 공식 `app-server`: `account/read`, `account/rateLimits/read`. |
+| Codex Token 기록, 히트맵, 계정 요약 | `account/usage/read`가 제공하는 계정 통계. 누락된 날짜를 로컬 기록으로 채우지 않습니다. |
+| Codex 과거 모델과 비율 | 공식 계정의 `daily-token-usage-breakdown`. 같은 응답 안에서 각 모델의 `credits` 가중치 합을 전체 가중치 합으로 나눕니다. Token 비율이나 달러 비용이 아니며, 가중치가 불완전하면 모델명만 표시합니다. |
+| Codex 오늘의 Token과 모델 내역 | 본 기기 Codex 세션·보관 로그의 당일 카운터 이벤트. 이 Mac만 포함합니다. |
+| Codex 초기화 카드와 Credits 잔액 | 초기화 카드는 `account/rateLimits/read`의 `rateLimitResetCredits`(조회 전용, 한도 초기화 미실행). Credits 잔액은 고정 `1 Credit = US$0.04`로 환산 표시하며 Token 기반 API 비용과는 별개입니다. |
+| Antigravity 할당량과 초기화 시간 | 로컬 `agy usage --json`을 실행해 Gemini 및 Claude & GPT 풀의 5시간·주간 한도를 파싱합니다. 사용자 지정 경로, `PATH`, `~/.local/bin/agy`, `/opt/homebrew/bin/agy`, `/usr/local/bin/agy` 순으로 자동 탐색합니다. |
+| Antigravity 오늘 사용한 할당량 | Mac 현지 자정부터 `agy` 할당량 측정값을 로컬에 기록해 주기별 사용량을 합산하고 같은 주기 내 동적 반등을 보정합니다. |
+| Antigravity 로컬 활동과 최근 대화 | `~/.gemini/antigravity/`(데스크톱) 및 `~/.gemini/antigravity-cli/`(CLI)의 `conversation_summaries.db`와 `conversations/` 캐시 크기를 읽기 전용으로 조회합니다. |
 
-오늘과 과거의 Token 통계는 **UTC 날짜 경계**를 사용해 로컬의 ‘오늘’과 계정의 ‘어제’가 겹치지 않도록 합니다. 주간 통계는 UTC 기준 월요일부터 일요일까지입니다. 한도 초기화와 카드 만료 시간은 Mac의 현재 시간대로 표시합니다. 과거 통계에 포함되는 오늘의 값도 계정 응답만 사용하며 로컬 실시간 수치를 더하지 않습니다.
+Codex의 오늘과 과거 Token 통계는 **UTC 날짜 경계**(주간 통계는 UTC 월~일요일)를 사용해 로컬의 ‘오늘’과 계정의 ‘어제’가 겹치지 않도록 합니다. 과거 통계에 포함되는 오늘 값도 계정 응답만 사용하며 로컬 실시간 수치를 더하지 않습니다. Codex와 Antigravity의 ‘오늘 사용량’ 및 Antigravity 120일 단계 히트맵은 Mac의 **현지 달력과 자정**을 기준으로 하며, 초기화 및 카드 만료 시각은 Mac의 현재 시간대로 표시됩니다.
 
-API 비용 계산과 관련 설정은 제거했습니다. API 키나 Amazon Bedrock으로 로그인하면 ChatGPT 계정 한도, 모델 기록, 초기화 카드를 제공받지 못할 수 있습니다. API 응답이 늦거나 일부 필드가 없을 수도 있습니다. 새로 고침에 실패하면 마지막 성공 데이터를 유지하고, 최초 로딩 실패 시 재시도를 안내합니다.
+API 키나 Amazon Bedrock으로 로그인하면 ChatGPT 계정 한도, 모델 기록, 초기화 카드를 제공받지 못할 수 있습니다. API 응답이 늦거나 일부 필드가 없을 수도 있습니다. 새로 고침에 실패하면 마지막 성공 데이터를 유지하고, 최초 로딩 실패 시 재시도를 안내합니다.
 
 ## 로컬 저장과 개인정보
 
-설정, 로컬 카운터, 로그 읽기 위치는 다음 경로에 저장합니다.
+설정, 로컬 카운터, 로그 읽기 위치, 로컬 할당량 기록은 다음 경로에 저장됩니다.
 
 ```text
 ~/Library/Application Support/CodexMeter/meter.sqlite
 ```
 
-SQLite는 WAL과 트랜잭션을 사용합니다. 오늘의 잔여 한도를 계정별로 기기에 저장해 재시작 후에도 합산을 이어갑니다. 전체 계정 스냅샷, Token 기록, 모델 결과는 메모리에만 캐시합니다. 로그에서 사용량 카운터만 추출하며 대화 본문은 저장하거나 업로드하지 않습니다.
+이전 Codex Meter에서 업그레이드하면 기존 데이터베이스 경로와 설정을 그대로 유지합니다. SQLite는 WAL과 트랜잭션을 사용합니다. Codex의 전체 계정 스냅샷, Token 기록, 모델 결과는 메모리에만 캐시합니다. 대화 본문은 저장하거나 업로드하지 않으며, 닫혀 있는 Antigravity SQLite 데이터베이스는 읽기 전용 불변 모드로 열어 추가 WAL/SHM 파일을 만들지 않습니다.
 
-모델 기록 요청은 `$CODEX_HOME/auth.json`(기본값 `~/.codex/auth.json`)의 기존 ChatGPT 로그인 정보를 사용합니다. 계정을 확인한 뒤 `chatgpt.com`으로 요청하며, 액세스 토큰을 앱 데이터베이스나 로그에 기록하지 않습니다.
+Codex 모델 기록 요청은 `$CODEX_HOME/auth.json`(기본값 `~/.codex/auth.json`)의 기존 ChatGPT 로그인 정보를 사용합니다. 계정을 확인한 뒤 `chatgpt.com`으로 요청하며 액세스 토큰을 앱 데이터베이스나 로그에 기록하지 않습니다.
 
-설정의 로컬 데이터 화면에서 보관 기간에 따라 통계를 삭제하거나 모두 비울 수 있습니다. 원본 Codex 로그, 계정 통계, 설정은 보존됩니다. 정리 기준을 저장하므로 재시작해도 과거 이벤트를 다시 가져오지 않습니다.
+‘설정 → 로컬 데이터’에서 보관 기간별로 또는 전체적으로 로컬 통계(Codex 로컬 Token 기록, Codex 및 Antigravity 일일 할당량 기록)를 정리할 수 있습니다. 원본 Codex/Antigravity 로그, 계정 기록, 설정은 보존됩니다. 정리 기준이 유지되므로 재시작해도 과거 이벤트를 다시 가져오지 않습니다.
 
 공개 Issue에 액세스 토큰, `auth.json`, 전체 이메일 주소, 원본 계정 응답을 첨부하지 마세요.
 
@@ -88,14 +94,14 @@ cd codex-meter
 ./scripts/build-app.sh release
 ```
 
-결과물은 `dist/CodexMeter.app`입니다. 빌드할 때마다 프로젝트 `dist/`의 이전 결과물을 먼저 삭제합니다. 직접 지정한 CLI가 우선이며, 자동 탐색은 Codex/ChatGPT 데스크톱 앱에 포함된 CLI를 먼저 확인한 다음 일반 설치 경로를 찾습니다.
+결과물은 `dist/CodexMeter.app`(표시 이름: **AgentMeter**)입니다. 빌드할 때마다 프로젝트 `dist/`의 이전 결과물을 먼저 삭제합니다. Codex CLI는 직접 지정한 경로가 우선이며, 자동 탐색은 Codex/ChatGPT 데스크톱 앱에 포함된 CLI를 먼저 확인한 다음 일반 설치 경로를 찾습니다.
 
 ```bash
 swift run CodexMeter
 swift test
 ```
 
-패키징과 서명 절차는 [릴리스 가이드](docs/releasing.md)를 참고하세요. `master`에는 2.0 코드가 있으며, 이번 배포 전의 온라인 `master`는 [V1.0 브랜치](https://github.com/JTXYH/codex-meter/tree/V1.0)에 보존되어 있습니다.
+패키징과 서명 절차는 [릴리스 가이드](docs/releasing.md)를 참고하세요. 이전 1.x 코드는 [V1.0 브랜치](https://github.com/JTXYH/codex-meter/tree/V1.0)에 보존되어 있습니다.
 
 ## 라이선스
 

@@ -2,12 +2,13 @@ import AppKit
 import Combine
 import SwiftUI
 
-/// Owns both ways of opening the same panel: the status item and Settings.
+/// Owns the status item and its floating menu-bar panel.
 @MainActor
 final class MenuBarPanelController: NSObject {
     static let shared = MenuBarPanelController()
 
     private let store = UsageStore.shared
+    private let antigravity = AntigravityStore.shared
     private let settings = AppSettings.shared
     private var statusItem: NSStatusItem?
     private var labelView: StatusItemLabelView?
@@ -31,8 +32,8 @@ final class MenuBarPanelController: NSObject {
         guard let button = item.button else { return }
         button.target = self
         button.action = #selector(togglePanel)
-        button.setAccessibilityLabel("Codex Meter")
-        let label = StatusItemLabelView(rootView: makeLabel())
+        button.setAccessibilityLabel(L10n.appName)
+        let label = StatusItemLabelView(rootView: makeLabel(menuBarReadings))
         label.translatesAutoresizingMaskIntoConstraints = false
         button.addSubview(label)
         NSLayoutConstraint.activate([
@@ -44,11 +45,36 @@ final class MenuBarPanelController: NSObject {
             MainActor.assumeIsolated { self?.updateLabel() }
         }
         updateLabel()
-        Publishers.Merge(store.objectWillChange, settings.objectWillChange)
+        Publishers.Merge3(store.objectWillChange, antigravity.objectWillChange, settings.objectWillChange)
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.updateLabel() }
             .store(in: &subscriptions)
         store.startIfNeeded()
+        antigravity.startIfNeeded()
+        observeAgentSettings()
+    }
+
+    func stop() {
+        store.stop()
+        antigravity.stop()
+    }
+
+    private func observeAgentSettings() {
+        settings.$antigravityEnabled.removeDuplicates().dropFirst().receive(on: RunLoop.main)
+            .sink { [weak self] enabled in
+                if enabled { self?.antigravity.startIfNeeded() }
+                else { self?.antigravity.stop() }
+            }.store(in: &subscriptions)
+        settings.$agyExecutablePath.removeDuplicates().dropFirst().receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.antigravity.executablePathDidChange() }
+            .store(in: &subscriptions)
+        settings.$automaticRefreshInterval.combineLatest(settings.$customRefreshIntervalMinutes)
+            .map { $0.presetMinutes ?? $1 }
+            .removeDuplicates().dropFirst().receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.store.rescheduleAutomaticRefresh()
+                self?.antigravity.rescheduleAutomaticRefresh()
+            }.store(in: &subscriptions)
     }
 
     func showPanel() {
@@ -65,6 +91,7 @@ final class MenuBarPanelController: NSObject {
         let anchor = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
         let screen = buttonWindow.screen ?? NSScreen.main
         let frame = screen.map { MenuBarPanelPosition.frame(anchor: anchor, screen: $0.frame) } ?? popup.frame
+        let resized = restingFrame?.size != frame.size
         restingFrame = frame
         presentation.anchorX = min(1, max(0, (anchor.midX - frame.minX) / frame.width))
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -76,10 +103,11 @@ final class MenuBarPanelController: NSObject {
             // Finish any previous movement immediately if the preference changed.
             popup.setFrameOrigin(frame.origin)
         }
-        if popup.contentView == nil {
-            popup.contentView = NSHostingView(rootView: MeterPanelView(presentation: presentation)
-                .environmentObject(store).environmentObject(settings))
+        if popup.contentView == nil || resized {
+            popup.contentView = NSHostingView(rootView: MeterPanelView(presentation: presentation, size: frame.size)
+                .environmentObject(store).environmentObject(antigravity).environmentObject(settings))
         }
+        Task { await antigravity.refreshActivityIfNeeded() }
         popup.ignoresMouseEvents = false
         NSApplication.shared.activate(ignoringOtherApps: true)
         popup.makeKeyAndOrderFront(nil)
@@ -147,26 +175,49 @@ final class MenuBarPanelController: NSObject {
         animationTimer = nil
     }
 
-    private func makeLabel() -> AnyView {
-        AnyView(MenuBarLabelView().environmentObject(store).environmentObject(settings).accessibilityHidden(true))
+    private func makeLabel(_ readings: [MenuBarReading]) -> AnyView {
+        AnyView(MenuBarLabelView(readings: readings, size: settings.menuBarIconSize).accessibilityHidden(true))
+    }
+
+    private var menuBarReadings: [MenuBarReading] {
+        let language = settings.language
+        return settings.menuBarAgents.map { agent in
+            switch agent {
+            case .codex:
+                let error: String? = if case let .failed(message) = store.state { message } else { nil }
+                return MenuBarReading(agent: agent, percent: store.menuBarRemainingPercent, error: error)
+            case .antigravity:
+                let error = antigravity.quotaError.map { AgentL10n.quotaError($0, language) }
+                return MenuBarReading(agent: agent, percent: antigravity.quota?.preferredRemaining, error: error)
+            }
+        }
     }
 
     private func updateLabel() {
         guard let labelView, let button = statusItem?.button else { return }
+        let readings = menuBarReadings
         labelView.appearance = button.effectiveAppearance
-        labelView.rootView = makeLabel()
+        labelView.rootView = makeLabel(readings)
         labelView.layoutSubtreeIfNeeded()
         statusItem?.length = ceil(labelView.fittingSize.width)
-        button.toolTip = store.refreshErrorMessage ?? L10n.text(.menuBarHelp, language: settings.language)
-        button.setAccessibilityValue(store.menuBarRemainingPercent.map {
-            L10n.remaining(Int($0.rounded()), language: settings.language)
-        } ?? L10n.text(.notAvailable, language: settings.language))
+        let language = settings.language
+        let value = readings.map { reading in
+            let remaining = reading.roundedPercent.map { L10n.remaining($0, language: language) }
+                ?? L10n.text(.notAvailable, language: language)
+            return reading.agent.title + " · " + remaining
+        }.joined(separator: "   ")
+        let errors = readings.compactMap { reading in
+            reading.error.map { "\(reading.agent.title) · \($0)" }
+        }
+        let summary = ([value] + errors).joined(separator: "\n")
+        button.toolTip = summary
+        button.setAccessibilityValue(summary)
     }
 
     private func makePanel() -> MenuBarPanel {
         let popup = MenuBarPanel(contentRect: NSRect(origin: .zero, size: MenuBarPanelPosition.size),
                                  styleMask: [.borderless], backing: .buffered, defer: false)
-        popup.title = "Codex Meter"
+        popup.title = L10n.appName
         popup.contentView = nil
         popup.isReleasedWhenClosed = false
         popup.isFloatingPanel = true
@@ -224,12 +275,14 @@ final class MenuBarPanelController: NSObject {
 }
 
 enum MenuBarPanelPosition {
-    static let size = NSSize(width: 420, height: 700)
+    static let size = NSSize(width: 416, height: 696)
 
     static func frame(anchor: NSRect, screen: NSRect) -> NSRect {
-        NSRect(x: min(max(anchor.midX - size.width / 2, screen.minX), screen.maxX - size.width),
-               y: max(screen.minY, min(anchor.minY, screen.maxY) - size.height),
-               width: size.width, height: size.height)
+        let top = min(anchor.minY, screen.maxY)
+        let width = min(size.width, screen.width)
+        let height = min(size.height, max(1, top - screen.minY))
+        return NSRect(x: min(max(anchor.midX - width / 2, screen.minX), screen.maxX - width),
+                      y: top - height, width: width, height: height)
     }
 }
 

@@ -14,7 +14,7 @@
         <string>es</string>
     </array>
     <key>CFBundleDisplayName</key>
-    <string>Codex Meter</string>
+    <string>AgentMeter</string>
     <key>CFBundleExecutable</key>
     <string>CodexMeter</string>
 	<key>CFBundleIdentifier</key>
@@ -24,13 +24,13 @@
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>Codex Meter</string>
+    <string>AgentMeter</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.0.0</string>
+    <string>2.1.0</string>
     <key>CFBundleVersion</key>
-    <string>23</string>
+    <string>24</string>
     <key>SUFeedURL</key>
     <string>https://github.com/JTXYH/codex-meter/releases/latest/download/appcast.xml</string>
     <key>SUPublicEDKey</key>
@@ -52,6 +52,6 @@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSHumanReadableCopyright</key>
-    <string>Built for local Codex usage monitoring.</string>
+    <string>Local usage monitoring for coding agents.</string>
 </dict>
 </plist>

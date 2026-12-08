@@ -189,8 +189,31 @@ final class AppSettings: ObservableObject {
         }
     }
 
-    @Published var panelTheme: PanelTheme {
-        didSet { defaults.set(panelTheme.rawValue, forKey: Keys.panelTheme) }
+    @Published var menuBarSource: MenuBarSource {
+        didSet { defaults.set(menuBarSource.rawValue, forKey: Keys.menuBarSource) }
+    }
+
+    @Published var antigravityEnabled: Bool {
+        didSet {
+            defaults.set(antigravityEnabled, forKey: Keys.antigravityEnabled)
+            if !antigravityEnabled, activeAgent == .antigravity { activeAgent = .codex }
+        }
+    }
+
+    @Published var agyExecutablePath: String {
+        didSet { defaults.set(agyExecutablePath, forKey: Keys.agyExecutablePath) }
+    }
+
+    @Published private(set) var activeAgent: AgentKind = .codex
+    @Published private var panelOrders: [AgentKind: [AgentPanelCard]] = [:]
+    @Published private var hiddenAntigravityCards: Set<AgentPanelCard> = []
+
+    var enabledAgents: [AgentKind] { antigravityEnabled ? AgentKind.allCases : [.codex] }
+    var menuBarAgents: [AgentKind] { antigravityEnabled ? menuBarSource.agents : [.codex] }
+
+    func selectAgent(_ agent: AgentKind) {
+        guard enabledAgents.contains(agent), activeAgent != agent else { return }
+        activeAgent = agent
     }
 
     @Published var appearance: AppAppearance {
@@ -460,8 +483,9 @@ final class AppSettings: ObservableObject {
             (defaults.object(forKey: Keys.menuBarIconSize) as? NSNumber)?.doubleValue
                 ?? Self.defaultMenuBarIconSize
         )
-        panelTheme = defaults.string(forKey: Keys.panelTheme)
-            .flatMap(PanelTheme.init(rawValue:)) ?? .quiet
+        menuBarSource = defaults.string(forKey: Keys.menuBarSource).flatMap(MenuBarSource.init(rawValue:)) ?? .codex
+        antigravityEnabled = (defaults.object(forKey: Keys.antigravityEnabled) as? NSNumber)?.boolValue ?? true
+        agyExecutablePath = defaults.string(forKey: Keys.agyExecutablePath) ?? ""
         appearance = defaults.string(forKey: Keys.appearance)
             .flatMap(AppAppearance.init(rawValue:)) ?? .system
         language = defaults.string(forKey: Keys.language)
@@ -510,10 +534,9 @@ final class AppSettings: ObservableObject {
         showResetCreditsCard = (
             defaults.object(forKey: Keys.showResetCreditsCard) as? NSNumber
         )?.boolValue ?? true
-        dashboardSectionOrder = Self.sanitizedDashboardSectionOrder(
-            (defaults.stringArray(forKey: Keys.dashboardSectionOrder) ?? [])
-                .compactMap(DashboardSection.init(rawValue:))
-        )
+        let legacyOrder = (defaults.stringArray(forKey: Keys.dashboardSectionOrder) ?? [])
+            .compactMap(DashboardSection.init(rawValue:))
+        dashboardSectionOrder = Self.sanitizedDashboardSectionOrder(legacyOrder)
         let legacyMinutes = defaults.integer(forKey: Keys.automaticRefreshIntervalMinutes)
         let legacyPreset = AutomaticRefreshInterval.preset(for: legacyMinutes)
         let storedCustomMinutes = (defaults.object(forKey: Keys.customRefreshIntervalMinutes) as? NSNumber)?.intValue
@@ -530,6 +553,19 @@ final class AppSettings: ObservableObject {
         } else {
             automaticRefreshInterval = .twoMinutes
         }
+
+        for agent in AgentKind.allCases {
+            if let savedOrder = defaults.stringArray(forKey: Keys.panelOrder(agent)) {
+                panelOrders[agent] = Self.sanitizedPanelOrder(savedOrder.compactMap(AgentPanelCard.init(rawValue:)), for: agent)
+            }
+        }
+        if panelOrders[.codex] == nil, !legacyOrder.isEmpty, legacyOrder != DashboardSection.allCases {
+            let migrated = Self.sanitizedPanelOrder(legacyOrder.compactMap(AgentPanelCard.init(legacy:)), for: .codex)
+            panelOrders[.codex] = migrated
+            defaults.set(migrated.map(\.rawValue), forKey: Keys.panelOrder(.codex))
+        }
+        hiddenAntigravityCards = Set((defaults.stringArray(forKey: Keys.hiddenAntigravityCards) ?? [])
+            .compactMap(AgentPanelCard.init(rawValue:))).intersection(AgentPanelCard.cards(for: .antigravity))
 
         defaults.set(language.rawValue, forKey: Keys.language)
         defaults.set(launchAtLogin, forKey: Keys.launchAtLogin)
@@ -569,6 +605,55 @@ final class AppSettings: ObservableObject {
 
     var automaticRefreshIntervalNanoseconds: UInt64 {
         UInt64(automaticRefreshIntervalMinutes) * 60 * 1_000_000_000
+    }
+
+    func panelOrder(for agent: AgentKind) -> [AgentPanelCard] {
+        panelOrders[agent] ?? AgentPanelCard.cards(for: agent)
+    }
+
+    func movePanelCard(_ card: AgentPanelCard, to target: AgentPanelCard, for agent: AgentKind) {
+        var order = panelOrder(for: agent)
+        guard card != target, let from = order.firstIndex(of: card), let to = order.firstIndex(of: target) else { return }
+        order.remove(at: from)
+        order.insert(card, at: to)
+        panelOrders[agent] = order
+        defaults.set(order.map(\.rawValue), forKey: Keys.panelOrder(agent))
+    }
+
+    func isPanelCardVisible(_ card: AgentPanelCard) -> Bool {
+        switch card {
+        case .codexQuota: showQuotaCard
+        case .codexToday: showTokenActivityCard
+        case .codexAssets: showCreditsBalanceCard || showResetCreditsCard
+        case .codexHistory: showMonthlyUsageCard
+        case .codexActivity: showActivityOverviewCard || showUsageHeatmapCard || showUsageSummaryCard
+        default: !hiddenAntigravityCards.contains(card)
+        }
+    }
+
+    func setPanelCardVisible(_ card: AgentPanelCard, _ visible: Bool) {
+        switch card {
+        case .codexQuota: showQuotaCard = visible
+        case .codexToday: showTokenActivityCard = visible
+        case .codexAssets:
+            showCreditsBalanceCard = visible
+            showResetCreditsCard = visible
+        case .codexHistory: showMonthlyUsageCard = visible
+        case .codexActivity:
+            showActivityOverviewCard = visible
+            showUsageHeatmapCard = visible
+            showUsageSummaryCard = visible
+        default:
+            if visible { hiddenAntigravityCards.remove(card) }
+            else { hiddenAntigravityCards.insert(card) }
+            defaults.set(hiddenAntigravityCards.map(\.rawValue).sorted(), forKey: Keys.hiddenAntigravityCards)
+        }
+    }
+
+    private static func sanitizedPanelOrder(_ order: [AgentPanelCard], for agent: AgentKind) -> [AgentPanelCard] {
+        let available = AgentPanelCard.cards(for: agent)
+        var added = Set<AgentPanelCard>()
+        return (order + available).filter { available.contains($0) && added.insert($0).inserted }
     }
 
     func isDashboardSectionVisible(_ section: DashboardSection) -> Bool {
@@ -669,7 +754,11 @@ final class AppSettings: ObservableObject {
         static let fontSettings = "meterFontSettings"
         static let quotaStatusMessages = "quotaStatusMessages"
         static let menuBarIconSize = "menuBarIconSize"
-        static let panelTheme = "panelTheme"
+        static let menuBarSource = "menuBarSource"
+        static let antigravityEnabled = "antigravityEnabled"
+        static let agyExecutablePath = "agyExecutablePath"
+        static let hiddenAntigravityCards = "hiddenAntigravityCards"
+        static func panelOrder(_ agent: AgentKind) -> String { "panelCardOrder.\(agent.rawValue)" }
         static let appearance = "appAppearance"
         static let language = "appLanguage"
         static let launchAtLogin = "launchAtLogin"

@@ -1,46 +1,50 @@
-# Codex Meter 2.0
+# AgentMeter
 
 简体中文 · [繁體中文](README.zh-Hant.md) · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md)
 
-<img src="Resources/AppIcon.png" alt="Codex Meter 图标" width="96">
+<img src="Resources/AppIcon.png" alt="AgentMeter 图标" width="96">
 
-原生 macOS 菜单栏工具，查看 Codex 账号额度、跨设备用量和本机实时 Token。点击菜单栏即可打开面板。
+原生 macOS 菜单栏工具，统一查看 **Codex** 与 **Antigravity** 账号额度、跨设备用量、本机实时 Token 与本地会话活跃度。点击菜单栏即可打开面板。
 
-Codex Meter 是独立开源项目，与 OpenAI 无隶属关系。
+AgentMeter 由 Codex Meter 升级演进而来，是独立开源项目，与 OpenAI 及 Google 均无隶属关系。
 
-[下载 v2.0.0](https://github.com/JTXYH/codex-meter/releases/download/v2.0.0/CodexMeter-2.0.0-macOS.zip) · [发布说明](https://github.com/JTXYH/codex-meter/releases/tag/v2.0.0) · [反馈问题](https://github.com/JTXYH/codex-meter/issues)
+[下载最新版本](https://github.com/JTXYH/codex-meter/releases/latest) · [所有版本](https://github.com/JTXYH/codex-meter/releases) · [反馈问题](https://github.com/JTXYH/codex-meter/issues)
 
 ## 界面
 
 截图使用演示数据。
 
-| A · 轻量面板 | B · 数据面板 |
+| Codex 面板 | Antigravity 面板 |
 | --- | --- |
-| ![轻量面板](docs/images/panel-light.png) | ![数据面板](docs/images/panel-data.png) |
+| ![Codex 面板](docs/images/panel-codex.png) | ![Antigravity 面板](docs/images/panel-antigravity.png) |
 
 ![统一设置中心](docs/images/settings.png)
 
 ## 功能
 
-- **两种主题**：轻量主题使用紫色圆环，数据主题使用绿色横向刻度。设置中心跟随主题强调色，两种主题均支持系统、浅色和深色外观。
-- **额度与重置时间**：菜单栏显示剩余额度，优先使用 5 小时窗口，仅有周额度时自动回退。面板显示账号返回的额度窗口和重置时间；可自定义“可以继续使用”“额度即将用尽”“等待额度恢复”等状态文字。
-- **今日明细**：每 5 秒增量读取本机当天的 Token 计数，展示输入、输出、缓存输入和模型明细。「今日消耗」从 Mac 本地零点开始，每次额度刷新后更新。点开百分比，可查看用重置卡前后各用了多少。
-- **账号历史**：按日、周、月、年查看官方账号接口返回的 Token 总量，包含其他设备和云端任务。显示所用模型、Fast 标记及接口数据支持的使用占比。
-- **活跃度**：昨日、近 7 天、本月用量，120 天热力图，以及接口返回的累计 Token、连续使用天数和最长单次任务。
-- **充值卡**：展示官方接口返回的可用数量及每张卡的到期日期和时间，按到期时间排列。这里只查看卡片，不执行额度重置。
-- **Credits 余额**：展示账号额外用量余额，换算口径见下表。
-- **统一设置**：卡片显隐和拖动排序、菜单栏圆环大小、整体或分卡片字号、刷新频率、启动方式、语言及本机数据清理。
-- **更新与隐私**：Sparkle 应用内更新；邮箱默认脱敏，点击可临时显示，关闭面板后重新隐藏。
+- **多 Agent 面板与菜单栏**：顶部 Agent Dock 一键切换 **Codex**（翡翠绿）与 **Antigravity**（钴蓝），面板光泽、进度条与设置中心均随当前 Agent 自适应，并支持自动、浅色和深色外观。菜单栏采用横向进度胶囊与剩余百分比，可配置显示「仅 Codex」「仅 Antigravity」或「Codex + AGY（优先 Gemini）」，支持 12–22 pt 大小调节，余量低于 30% 或读取失败时红色高亮。
+- **Codex 当前额度与重置时间**：优先显示 5 小时窗口剩余额度与重置时间，仅有周额度时自动回退；面板同时展示本周剩余进度，可自定义“可以继续使用”“额度即将用尽”“等待额度恢复”等状态文案。
+- **Codex 今日明细**：每 5 秒增量读取本机当天的 Token 计数，展示输入、输出、缓存输入及可折叠的「今日模型明细」。「今日消耗」从 Mac 本地零点起按账号记录，点开可查看使用充值卡前后各消耗了多少。
+- **Codex 额度资产、账号历史与活跃度**：「额度资产」合并展示 Credits 余额与只读充值卡（官方可用数量与逐张到期时间）；「账号历史」按日、周、月、年查看跨设备与云端任务 Token 总量、所用模型、Fast 标记与 `credits` 权重占比；「账号活跃度」整合昨日/近 7 天/本月概览、120 天热力图、连续使用天数、累计 Token、单日峰值与最长单次任务。
+- **Antigravity 额度与今日消耗**：调用本机 `agy` 读取 **Gemini**（5 小时与本周双卡片）及 **Claude & GPT**（3P 紧凑状态条）余量与重置时间。「今日额度消耗」从本地零点起追踪并**按周期平滑**处理同周期内的动态回弹与周期重置，点开池行可展开查看各窗口的周期详情。
+- **Antigravity 本机活跃度与最近会话**：以只读方式统计本机 Antigravity 桌面版与 Antigravity CLI 的总会话数、累计步数、缓存占用、来源占比与 120 天步数热力图，并列出最近 5 条会话。
+- **顶栏时钟与统一设置**：顶栏提供可选的太平洋时间（`PT`）弹出时钟（自动切换夏令时并对照本地时间）与一键「刷新全部」。设置中心支持按 Agent 独立配置卡片显隐与拖动/箭头排序、整体或分模块字号、自动更新频率（1–1440 分钟）、启动方式、启用/关闭 Antigravity 与指定 `agy` 路径、语言及本机数据清理。
+- **更新与隐私**：正式包支持 Sparkle 应用内更新；Codex 邮箱默认脱敏，点击可临时显示 15 秒，关闭面板或切换 Agent 后自动重新隐藏。
 
 界面支持简体中文、繁體中文、English、日本語、한국어 和 Español。首次启动匹配系统首选语言，未匹配时使用英文。
 
 ## 安装与使用
 
-需要 macOS 14 Sonoma 或更高版本，支持 Apple Silicon 和 Intel Mac。请先安装 [Codex 桌面应用或 CLI](https://github.com/openai/codex)，并用 ChatGPT 账号登录。
+需要 macOS 14 Sonoma 或更高版本，支持 Apple Silicon 和 Intel Mac。
 
-1. 从 [GitHub Releases](https://github.com/JTXYH/codex-meter/releases/latest) 下载 ZIP，解压并将 `CodexMeter.app` 拖入“应用程序”。
-2. 启动 Codex Meter，点击菜单栏的额度圆环打开面板。
-3. 右上角按钮手动刷新；左下角齿轮打开设置；右下角电源按钮退出。
+- **Codex**：请先安装 [Codex 桌面应用或 CLI](https://github.com/openai/codex)，并使用 ChatGPT 账号登录。
+- **Antigravity**（可选）：安装并登录 Antigravity CLI（`agy`）即可读取额度；也可在「设置 → 通用」中关闭 Antigravity 或手动指定 `agy` 路径。
+
+安装与操作步骤：
+
+1. 从 [GitHub Releases](https://github.com/JTXYH/codex-meter/releases/latest) 下载 ZIP，解压并将 `CodexMeter.app`（应用显示名为 **AgentMeter**）拖入“应用程序”。
+2. 启动应用，点击菜单栏的进度胶囊打开面板，通过顶部 Agent Dock 在 Codex 与 Antigravity 之间切换。
+3. 右上角按钮一键刷新全部已启用的 Agent；`PT` 胶囊查看太平洋时间与本地时间；左下角齿轮打开设置；右下角电源按钮退出。
 4. 在设置中选择手动启动、登录后启动或跟随 Codex 启停。后两种方式互斥；跟随启停需要打包后的应用，并可能需要在 macOS“登录项与扩展”中允许后台助手。
 
 构建脚本默认使用 ad-hoc 签名，不代表经过 Apple 公证。若 macOS 阻止首次打开，请先核对下载来源与 Release 中的 SHA-256 校验文件，再通过“系统设置 → 隐私与安全性”中的“仍要打开”处理。
@@ -51,30 +55,32 @@ Codex Meter 是独立开源项目，与 OpenAI 无隶属关系。
 
 | 内容 | 来源与口径 |
 | --- | --- |
-| 账号、额度、重置时间 | 本机 Codex CLI 的官方 `app-server` 接口：`account/read`、`account/rateLimits/read`。 |
-| 历史 Token、热力图、账号摘要 | `account/usage/read` 返回的账号统计。未返回的日期保持缺失，不用本机记录补齐。 |
-| 历史模型与占比 | 官方账号的 `daily-token-usage-breakdown` 接口。占比是同一次请求中各模型 `credits` 权重之和除以总权重，不是 Token 占比或美元费用；权重缺失时只显示模型。 |
-| 今日 Token 与模型明细 | 本机 Codex 会话及归档日志中的当天计数事件，只覆盖这台 Mac。 |
-| 充值卡 | `account/rateLimits/read` 中的 `rateLimitResetCredits`。数量使用 `availableCount`，逐张到期时间使用可用卡片明细；明细缺失时保留官方数量并提示。 |
-| Credits 余额 | 官方返回的 Credits 余额，应用按固定 `1 Credit = US$0.04` 换算显示；它不是按 Token 计算的 API 费用。 |
+| Codex 账号、额度、重置时间 | 本机 Codex CLI 的官方 `app-server` 接口：`account/read`、`account/rateLimits/read`。 |
+| Codex 历史 Token、热力图、账号摘要 | `account/usage/read` 返回的账号统计。未返回的日期保持缺失，不用本机记录补齐。 |
+| Codex 历史模型与占比 | 官方账号的 `daily-token-usage-breakdown` 接口。占比是同一次请求中各模型 `credits` 权重之和除以总权重，不是 Token 占比或美元费用；权重缺失时只显示模型。 |
+| Codex 今日 Token 与模型明细 | 本机 Codex 会话及归档日志中的当天计数事件，只覆盖这台 Mac。 |
+| Codex 充值卡与 Credits 余额 | 充值卡取自 `account/rateLimits/read` 的 `rateLimitResetCredits`（仅查看，不执行重置）；Credits 余额按固定 `1 Credit = US$0.04` 换算显示，不是按 Token 计算的 API 费用。 |
+| Antigravity 额度与重置时间 | 调用本机 `agy usage --json`，解析 Gemini 与 Claude & GPT 两个池的 5 小时及本周余量。自动依次查找自定义路径、`PATH`、`~/.local/bin/agy`、`/opt/homebrew/bin/agy`、`/usr/local/bin/agy`。 |
+| Antigravity 今日额度消耗 | 从 Mac 本地零点起记录每次 `agy` 额度读数，按周期汇总扣减并平滑同周期内的动态回弹。 |
+| Antigravity 本机活跃度与最近会话 | 只读扫描 `~/.gemini/antigravity/`（桌面版）与 `~/.gemini/antigravity-cli/`（CLI）下的 `conversation_summaries.db` 及 `conversations/` 缓存大小。 |
 
-今日与历史 Token 统计统一使用 **UTC 日界线**，避免把本地“今天”与接口“昨天”重复计入。每周按 UTC 周一至周日计算；额度重置和卡片到期时间按 Mac 当前时区显示。历史中的今日数据完全以接口为准，不叠加本机实时数值。
+Codex 的今日与历史 Token 统计统一使用 **UTC 日界线**，避免把本地“今天”与接口“昨天”重复计入，每周按 UTC 周一至周日计算；历史中的今日数据完全以接口为准，不叠加本机实时数值。Codex 与 Antigravity 的「今日消耗」、Antigravity 的 120 天步数热力图均使用 Mac **本地日历与零点**；额度重置和卡片到期时间按 Mac 当前时区显示。
 
-API 费用计算和相关设置已移除。API Key 或 Amazon Bedrock 登录可能无法提供 ChatGPT 账号额度、历史模型或充值卡信息；接口本身也可能延迟或缺少字段。刷新失败时保留上次成功结果，首次失败则显示重试入口。
+API Key 或 Amazon Bedrock 登录可能无法提供 ChatGPT 账号额度、历史模型或充值卡信息；接口本身也可能延迟或缺少字段。刷新失败时保留上次成功结果，首次失败则显示重试入口。
 
 ## 本地数据与隐私
 
-设置、本机计数和日志读取位置保存在：
+设置、本机计数、日志读取位置与本地额度读数保存在：
 
 ```text
 ~/Library/Application Support/CodexMeter/meter.sqlite
 ```
 
-SQLite 使用 WAL 和事务。当天的额度读数按账号分段保存在本机，重启后接着算。完整账号快照、历史 Token 统计和模型结果只缓存在内存中。应用只提取日志中的用量计数，不保存或上传会话正文。
+升级自旧版 Codex Meter 时会直接沿用该数据库路径与偏好设置。SQLite 使用 WAL 和事务。Codex 完整账号快照、历史 Token 统计和模型结果只缓存在内存中；应用仅提取用量计数与会话摘要元数据，不保存或上传会话正文。读取已关闭的 Antigravity SQLite 数据库时使用只读不可变模式，不会产生额外的 WAL/SHM 边车文件。
 
-历史模型请求使用 `$CODEX_HOME/auth.json`（默认 `~/.codex/auth.json`）中已有的 ChatGPT 登录信息，核对账号后向 `chatgpt.com` 发送请求。访问令牌不写入应用数据库或日志。
+Codex 历史模型请求使用 `$CODEX_HOME/auth.json`（默认 `~/.codex/auth.json`）中已有的 ChatGPT 登录信息，核对账号后向 `chatgpt.com` 发送请求。访问令牌不写入应用数据库或日志。
 
-“设置 → 本机数据”可按保留天数或全部清理已保存的本机统计，不删除 Codex 原始日志、账号统计或设置。清理界限会保存，已清理的旧事件不会因重启再次导入。
+“设置 → 本机数据”可按保留天数或全部清理已保存的本机统计（包含 Codex 本机 Token 记录、Codex 与 Antigravity 的每日额度读数），不删除 Codex / Antigravity 原始日志、账号历史或应用设置。清理界限会保存，已清理的旧事件不会因重启再次导入。
 
 请勿在公开 Issue 中附上访问令牌、`auth.json`、完整邮箱或原始账号响应。
 
@@ -88,14 +94,14 @@ cd codex-meter
 ./scripts/build-app.sh release
 ```
 
-产物为 `dist/CodexMeter.app`。每次构建会先清空项目 `dist/` 内的旧产物。应用优先使用用户指定的 CLI；自动查找时优先使用 Codex/ChatGPT 桌面应用内置版本，再查找常见 CLI 安装位置。
+产物为 `dist/CodexMeter.app`（应用内显示为 **AgentMeter**）。每次构建会先清空项目 `dist/` 内的旧产物。Codex CLI 优先使用用户指定路径，自动查找时优先使用 Codex/ChatGPT 桌面应用内置版本，再查找常见安装位置。
 
 ```bash
 swift run CodexMeter
 swift test
 ```
 
-发布和签名步骤见 [发布指南](docs/releasing.md)。`master` 为 2.0 版本代码；发布前的线上 `master` 保存在 [V1.0 分支](https://github.com/JTXYH/codex-meter/tree/V1.0)。
+发布和签名步骤见 [发布指南](docs/releasing.md)。旧版 1.x 代码保存在 [V1.0 分支](https://github.com/JTXYH/codex-meter/tree/V1.0)。
 
 ## 协议
 

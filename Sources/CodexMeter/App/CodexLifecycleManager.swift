@@ -136,7 +136,7 @@ struct UserCodexLaunchAgentManager: CodexLifecycleManaging {
         var errorDescription: String? {
             switch self {
             case .helperMissing:
-                "Codex Meter watcher is missing from the installed app."
+                "\(L10n.appName) watcher is missing from the installed app."
             case let .commandFailed(message):
                 "Could not start the Codex watcher: \(message)"
             }

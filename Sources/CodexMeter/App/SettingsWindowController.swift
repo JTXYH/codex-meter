@@ -24,12 +24,8 @@ final class SettingsWindowController {
         settingsWindow.makeKey()
     }
 
-    func showMainPanel() {
-        MenuBarPanelController.shared.showPanel()
-    }
-
     private func makeWindow() -> NSWindow {
-        let rootView = SettingsPanelView(navigation: navigation)
+        let rootView = SettingsPanelView(navigation: navigation, onUsageCleaned: { await AntigravityStore.shared.didCleanUsage() })
             .environmentObject(AppSettings.shared)
             .environmentObject(UsageStore.shared)
             .environmentObject(UpdateController.shared)
@@ -40,7 +36,7 @@ final class SettingsWindowController {
             backing: .buffered,
             defer: false
         )
-        settingsWindow.title = "Codex Meter"
+        settingsWindow.title = L10n.appName
         settingsWindow.contentView = NSHostingView(rootView: rootView)
         settingsWindow.isReleasedWhenClosed = false
         settingsWindow.collectionBehavior = [.moveToActiveSpace]

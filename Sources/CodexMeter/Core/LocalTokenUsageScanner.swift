@@ -105,11 +105,13 @@ actor LocalTokenUsageScanner: LocalTokenUsageLoading {
         var hasModelUsage: Bool? = true
         // Today's scanner previously omitted model totals even on current checkpoints.
         var hasTodayModelUsage: Bool? = true
+        var hasServiceTier: Bool? = true
         // A saved cursor only covers this UTC/live day. Reread at the next boundary.
         var todayScanDay: Date?
         var usageByModelHour: [ModelHourKey: LocalTokenUsage] = [:]
         var hasHourlyModelUsage: Bool? = true
         var modelID: String?
+        var serviceTier: String?
         // Hourly totals, like daily totals, are stored in their own SQLite table.
         var usageByHour: [Date: LocalTokenUsage] = [:]
         // Missing on older checkpoints: reread that log once to recover exact hours.
@@ -121,7 +123,7 @@ actor LocalTokenUsageScanner: LocalTokenUsageLoading {
         // Never serialize a partial log line: it can contain conversation content.
         enum CodingKeys: String, CodingKey {
             case offset, usageByDay, modificationDate, lastReportedTotalTokens, creationDate
-            case hasModelUsage, hasTodayModelUsage, todayScanDay, modelID
+            case hasModelUsage, hasTodayModelUsage, todayScanDay, modelID, serviceTier, hasServiceTier
             case hasHourlyModelUsage
             case hasHourlyUsage
         }
@@ -145,6 +147,12 @@ actor LocalTokenUsageScanner: LocalTokenUsageLoading {
             let type: String?
             let info: TokenInfo?
             let model: String?
+            let serviceTier: String?
+
+            enum CodingKeys: String, CodingKey {
+                case type, info, model
+                case serviceTier = "service_tier"
+            }
         }
 
         struct TokenInfo: Decodable {
@@ -579,7 +587,7 @@ actor LocalTokenUsageScanner: LocalTokenUsageLoading {
 
         if state.hasHourlyUsage != true
             || (scope == .lifetime && state.hasModelUsage != true)
-            || (scope == .today && (state.hasTodayModelUsage != true || state.todayScanDay != activeDayStart))
+            || (scope == .today && (state.hasTodayModelUsage != true || state.hasServiceTier != true || state.todayScanDay != activeDayStart))
             || (scope == .lifetime && state.hasHourlyModelUsage != true)
             || size < state.offset || wasTouchedWithoutGrowth || state.creationDate != creationDate {
             state = FileState()
@@ -706,6 +714,7 @@ actor LocalTokenUsageScanner: LocalTokenUsageLoading {
                !model.isEmpty {
                 state.modelID = model
             }
+            state.serviceTier = entry.payload?.serviceTier?.lowercased() == "fast" ? "fast" : nil
             return
         }
 
@@ -750,7 +759,8 @@ actor LocalTokenUsageScanner: LocalTokenUsageLoading {
             0
         )
 
-        let model = entry.payload?.model ?? state.modelID ?? ""
+        let model = ModelTokenUsage.key(entry.payload?.model ?? state.modelID ?? "",
+                                       tier: entry.payload?.serviceTier ?? state.serviceTier)
         let usage = LocalTokenUsage(
             totalTokens: totalTokens,
             inputTokens: inputTokens,

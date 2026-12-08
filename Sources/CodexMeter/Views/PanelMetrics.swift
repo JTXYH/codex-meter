@@ -39,14 +39,17 @@ struct PanelTokenNumber: View {
     var size: CGFloat
     var unitSize: CGFloat? = nil
     var spacing: CGFloat = 2
+    var showsTokenUnit = false
 
     var body: some View {
         let amount = PanelTokenAmount(value, language: settings.language)
         HStack(alignment: .firstTextBaseline, spacing: spacing) {
-            Text(amount.number).meterText(.value, size: size, weight: .medium)
+            Text(amount.number).meterText(.value, size: size, weight: .bold)
                 .tracking(size >= 25 ? -1 : -0.6)
-            if !amount.unit.isEmpty {
-                Text(amount.unit).meterText(.value, size: unitSize ?? size, weight: .medium)
+            if !amount.unit.isEmpty || (showsTokenUnit && value != nil) {
+                let unit = [amount.unit, showsTokenUnit ? "Token" : ""].filter { !$0.isEmpty }.joined(separator: " ")
+                Text(unit).meterText(.detail, size: unitSize ?? size, weight: .semibold)
+                    .foregroundStyle(Color.meterSecondary)
             }
         }
         .lineLimit(1)
@@ -75,26 +78,91 @@ struct PanelRule: View {
     var body: some View { Rectangle().fill(Color.meterBorder).frame(height: 1) }
 }
 
-struct TodayDetailMetric: View {
+struct PanelMetric: View {
     let title: String
     let value: String
+    var size: CGFloat = 13
+    var padding: CGFloat = 0
+    var accented = false
+    var isAction = false
+    var expanded = false
+    @Environment(\.meterBrand) private var brand
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title).meterText(.detail, size: 10).foregroundStyle(Color.meterSecondary)
-                .lineLimit(1).minimumScaleFactor(0.65).frame(minHeight: 15)
-            Text(value).meterText(.value, size: 13, weight: .semibold).foregroundStyle(Color.meterPrimary)
-                .lineLimit(1).minimumScaleFactor(0.7).frame(minHeight: 19.5)
-        }.frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 3) {
+                Text(title).meterText(.detail, size: 10)
+                    .lineLimit(1).minimumScaleFactor(0.72)
+                if isAction {
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 7, weight: .semibold))
+                        .rotationEffect(.degrees(expanded ? 180 : 0))
+                        .accessibilityHidden(true)
+                }
+            }.foregroundStyle(Color.meterSecondary)
+            Text(value).meterText(.value, size: size, weight: .bold, monospaced: true)
+                .foregroundStyle(accented ? brand.accent : Color.meterPrimary)
+                .lineLimit(1).minimumScaleFactor(0.68)
+                .contentTransition(.numericText())
+        }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .padding(padding)
+        .background(padding > 0 ? fill : .clear, in: RoundedRectangle(cornerRadius: 10))
+        .overlay {
+            if isAction {
+                RoundedRectangle(cornerRadius: 10).strokeBorder(expanded ? brand.ring : Color.meterBorder)
+            }
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 10))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var fill: Color {
+        if isAction { return expanded ? brand.accentSoft : .meterCard }
+        return .meterControl
     }
 }
 
-extension View {
-    func todayMetricColumn(first: Bool = false) -> some View {
-        padding(.leading, first ? 0 : 10)
-            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .leading) {
-                if !first { Rectangle().fill(Color.meterBorder).frame(width: 1) }
+struct PanelModelRow<Value: View>: View {
+    @Environment(\.meterBrand) private var brand
+    let name: String
+    var detail: String?
+    var isFast = false
+    var share: Double?
+    @ViewBuilder var value: Value
+
+    var body: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    Text(name).meterText(.title, size: 11, weight: .semibold).lineLimit(1)
+                        .help(name)
+                    if isFast { PanelBadge(text: "Fast", tone: .brand).fixedSize() }
+                }
+                if let detail {
+                    Text(detail).meterText(.detail, size: 9.5)
+                        .foregroundStyle(Color.meterSecondary).lineLimit(1).minimumScaleFactor(0.72)
+                }
             }
+            Spacer(minLength: 0)
+            value.meterText(.value, size: 11.5, weight: .semibold, monospaced: true)
+                .lineLimit(1).fixedSize()
+        }
+        .padding(.horizontal, 10).padding(.vertical, 7)
+        .background {
+            GeometryReader { geometry in
+                Color.meterControl
+                    .overlay(alignment: .leading) {
+                        brand.accentSoft.frame(width: geometry.size.width * min(max(share ?? 0, 0), 1))
+                    }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 9))
+        }
     }
+}
+
+func panelPercent(_ percent: Double?) -> String {
+    guard let percent, percent.isFinite else { return "—" }
+    return "\(Int(min(max(percent, 0), 100).rounded()))%"
 }

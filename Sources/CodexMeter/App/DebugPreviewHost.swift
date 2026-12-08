@@ -40,16 +40,16 @@ struct DebugDemoUsageLoader: CodexUsageLoading {
             fetchedAt: now,
             account: CodexAccount(type: "chatgpt", email: "demo@example.com", planType: "pro"),
             rateLimitBuckets: [RateLimitBucket(id: "codex", name: "Codex", planType: "pro", hasCredits: true,
-                                               unlimitedCredits: false, creditBalance: "0.00",
+                                               unlimitedCredits: false, creditBalance: "355.00",
                                                windows: preview == "weekly" ? [secondary] : [primary, secondary])],
             usageSummary: TokenUsageSummary(lifetimeTokens: 13_760_000_000, peakDailyTokens: 1_020_000_000,
                                              longestRunningTurnSeconds: 8_280, currentStreakDays: 14, longestStreakDays: 28),
             dailyUsage: dailyUsage,
             resetCredits: RateLimitResetCredits(availableCount: 2, credits: [
                 RateLimitResetCredit(id: "demo-reset-1", resetType: "codexRateLimits", status: "available",
-                    grantedAt: Date(timeIntervalSince1970: 1_790_707_824), expiresAt: Date(timeIntervalSince1970: 1_793_299_824)),
+                    grantedAt: Date(timeIntervalSince1970: 1_790_707_824), expiresAt: now.addingTimeInterval(14 * 86_400)),
                 RateLimitResetCredit(id: "demo-reset-2", resetType: "codexRateLimits", status: "available",
-                    grantedAt: Date(timeIntervalSince1970: 1_791_415_344), expiresAt: Date(timeIntervalSince1970: 1_794_007_344)),
+                    grantedAt: Date(timeIntervalSince1970: 1_791_415_344), expiresAt: now.addingTimeInterval(28 * 86_400)),
             ])
         )
     }
@@ -72,7 +72,7 @@ actor DebugDemoLocalTokenUsageLoader: LocalTokenUsageLoading {
         ] : [
             ("gpt-6-astra", LocalTokenUsage(totalTokens: 28_900_000, inputTokens: 28_800_000, cachedInputTokens: 27_600_000,
                                            cacheWriteInputTokens: 0, outputTokens: 100_000, reasoningOutputTokens: 0)),
-            ("gpt-6.1-sol", LocalTokenUsage(totalTokens: 2_862_000, inputTokens: 2_830_000, cachedInputTokens: 2_510_000,
+            (ModelTokenUsage.key("gpt-6.1-sol", tier: "fast"), LocalTokenUsage(totalTokens: 2_862_000, inputTokens: 2_830_000, cachedInputTokens: 2_510_000,
                                              cacheWriteInputTokens: 0, outputTokens: 32_000, reasoningOutputTokens: 0))
         ]
         return LocalTokenUsageSnapshot(today: samples.reduce(.zero) { $0.adding($1.1) }, lifetime: nil,
@@ -100,311 +100,52 @@ struct DebugDemoAccountModelLoader: AccountModelUsageLoading {
 }
 
 struct DebugPreviewHost: View {
-    @ObservedObject var store: UsageStore
-    @ObservedObject var settings: AppSettings
-    @State private var didExport = false
+    let store: UsageStore
+    let antigravity: AntigravityStore
+    let settings: AppSettings
 
     var body: some View {
         MeterPanelView()
-            .environmentObject(store).environmentObject(settings)
-            .task {
-                guard ProcessInfo.processInfo.environment["CODEX_METER_DEMO"] == "1", !didExport else { return }
-                didExport = true
-                if ProcessInfo.processInfo.environment["CODEX_METER_SNAPSHOT_SCOPE"] == "identity",
-                   let path = ProcessInfo.processInfo.environment["CODEX_METER_SNAPSHOT_DIRECTORY"] {
-                    await exportIdentitySnapshots(to: URL(fileURLWithPath: path, isDirectory: true))
-                    return
-                }
-                settings.language = .simplifiedChinese
-                settings.usageStatisticsPeriod = .day
-                settings.followCodexApp = true
-                if ProcessInfo.processInfo.environment["CODEX_METER_DEMO_LAYOUT"] == "compact" {
-                    settings.showQuotaCard = false
-                    settings.showTokenActivityCard = true
-                    settings.showActivityOverviewCard = false
-                    settings.showMonthlyUsageCard = true
-                    settings.showUsageHeatmapCard = false
-                    settings.showUsageSummaryCard = false
-                    settings.showCreditsBalanceCard = false
-                    settings.showResetCreditsCard = false
-                    settings.dashboardSectionOrder = [.tokenActivity, .monthlyUsage]
-                    settings.usageStatisticsDayCount = 30
-                }
-                await store.refresh()
-                while store.isRefreshing { try? await Task.sleep(nanoseconds: 20_000_000) }
-                await store.refreshLocalUsage()
-                for period in UsagePeriod.statisticsPeriods {
-                    let date = period == .day ? UsageCalendar.calendar.date(byAdding: .day, value: -1, to: Date())! : Date()
-                    await store.loadAccountModels(for: period, containing: date)
-                }
-                if let path = ProcessInfo.processInfo.environment["CODEX_METER_SNAPSHOT_DIRECTORY"] {
-                    await exportSnapshots(to: URL(fileURLWithPath: path, isDirectory: true))
-                }
-            }
-    }
-
-    @MainActor private func exportIdentitySnapshots(to directory: URL) async {
-        let originalAppearance = NSApplication.shared.appearance
-        defer { NSApplication.shared.appearance = originalAppearance }
-        do {
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            let previewSettings = AppSettings(defaults: SQLitePreferences(database: try SQLiteStore()),
-                preferredLanguages: ["zh-Hans"], launchAtLoginManager: DebugPreviewStartupManager(),
-                codexLifecycleManager: DebugPreviewStartupManager())
-            previewSettings.language = .simplifiedChinese
-            previewSettings.usageStatisticsPeriod = .day
-            previewSettings.usageStatisticsDayCount = 30
-            previewSettings.followCodexApp = true
-            previewSettings.showQuotaCard = true
-            previewSettings.showTokenActivityCard = true
-            previewSettings.showMonthlyUsageCard = true
-            previewSettings.showActivityOverviewCard = false
-            previewSettings.showUsageHeatmapCard = false
-            previewSettings.showUsageSummaryCard = false
-            previewSettings.showCreditsBalanceCard = false
-            previewSettings.showResetCreditsCard = false
-            previewSettings.dashboardSectionOrder = [.quota, .tokenActivity, .monthlyUsage]
-
-            for appearance in [AppAppearance.light, .dark] {
-                previewSettings.appearance = appearance
-                let scheme: ColorScheme = appearance == .dark ? .dark : .light
-                for theme in PanelTheme.allCases {
-                    previewSettings.panelTheme = theme
-                    let suffix = "\(theme.rawValue)-\(appearance.rawValue)"
-                    for scenario in ["ready", "loading", "partial"] {
-                        await writeIdentityScenario(scenario, settings: previewSettings, scheme: scheme,
-                            url: directory.appendingPathComponent("\(scenario == "ready" ? "panel" : scenario)-\(suffix).png"))
-                    }
-                }
-            }
-            previewSettings.panelTheme = .quiet
-            previewSettings.appearance = .light
-            for scenario in ["error", "signedout", "nocodex"] {
-                await writeIdentityScenario(scenario, settings: previewSettings, scheme: .light,
-                    url: directory.appendingPathComponent("state-\(scenario)-quiet-light.png"))
-            }
-            let aboutStore = makeIdentityStore("ready", settings: previewSettings)
-            await aboutStore.refresh()
-            await writeSnapshot(SettingsPanelView(initialSection: .updates)
-                .environmentObject(aboutStore).environmentObject(previewSettings)
-                .environmentObject(UpdateController(previewState: .idle)).environment(\.colorScheme, .light),
-                width: 820, height: 620, url: directory.appendingPathComponent("settings-updates-quiet-light.png"),
-                scheme: .light, settleDelay: .milliseconds(450))
-            aboutStore.stop()
-            try Data("Identity views exported successfully\n".utf8).write(to: directory.appendingPathComponent("complete.txt"))
-        } catch {
-            try? Data("Identity export failed: \(error.localizedDescription)\n".utf8)
-                .write(to: directory.appendingPathComponent("error.txt"))
-        }
-    }
-
-    @MainActor private func makeIdentityStore(_ scenario: String, settings: AppSettings) -> UsageStore {
-        UsageStore(loader: DebugScenarioUsageLoader(scenario: scenario, usesEnvironmentOverrides: false),
-            localUsageLoader: DebugIdentityLocalTokenUsageLoader(delayed: scenario == "loading"),
-            settings: settings, modelLoader: DebugDemoAccountModelLoader(compact: true))
-    }
-
-    @MainActor private func writeIdentityScenario(_ scenario: String, settings: AppSettings,
-                                                 scheme: ColorScheme, url: URL) async {
-        let previewStore = makeIdentityStore(scenario, settings: settings)
-        var pendingRefresh: Task<Void, Never>?
-        defer {
-            pendingRefresh?.cancel()
-            previewStore.stop()
-        }
-        if scenario == "loading" || scenario == "partial" {
-            if scenario == "partial" { await previewStore.refreshLocalUsage() }
-            pendingRefresh = Task { await previewStore.refresh() }
-            await Task.yield()
-        } else {
-            await previewStore.refresh()
-            if scenario == "ready",
-               let yesterday = UsageCalendar.calendar.date(byAdding: .day, value: -1, to: Date()) {
-                await previewStore.loadAccountModels(for: .day, containing: yesterday)
-            }
-        }
-        await writeSnapshot(MeterPanelView().environmentObject(previewStore).environmentObject(settings)
-            .environment(\.colorScheme, scheme), width: 420, height: 700, url: url, scheme: scheme,
-            settleDelay: .milliseconds(450))
-        // End the ten-second fixtures immediately after capture, including their local child task.
-        pendingRefresh?.cancel()
-        previewStore.stop()
-        await pendingRefresh?.value
-    }
-
-    @MainActor private func exportSnapshots(to directory: URL) async {
-        guard let snapshot = store.dashboardSnapshot else { return }
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let originalTheme = settings.panelTheme, originalAppearance = settings.appearance
-        defer { settings.panelTheme = originalTheme; settings.appearance = originalAppearance }
-        if ProcessInfo.processInfo.environment["CODEX_METER_SNAPSHOT_SCOPE"] == "preferences" {
-            let futureSnapshot = CodexUsageSnapshot(fetchedAt: snapshot.fetchedAt, account: snapshot.account,
-                rateLimitBuckets: snapshot.rateLimitBuckets.map { bucket in
-                    RateLimitBucket(id: bucket.id, name: bucket.name, planType: bucket.planType,
-                        hasCredits: bucket.hasCredits, unlimitedCredits: bucket.unlimitedCredits,
-                        creditBalance: bucket.creditBalance,
-                        windows: bucket.windows.filter { $0.windowDurationMinutes == 10_080 })
-                }, usageSummary: snapshot.usageSummary, dailyUsage: snapshot.dailyUsage, resetCredits: snapshot.resetCredits)
-            for appearance in [AppAppearance.light, .dark] {
-                settings.appearance = appearance
-                let scheme: ColorScheme = appearance == .dark ? .dark : .light
-                for theme in PanelTheme.allCases {
-                    settings.panelTheme = theme
-                    let suffix = "\(theme.rawValue)-\(appearance.rawValue)"
-                    await writeSnapshot(MeterPanelView().environmentObject(store).environmentObject(settings)
-                        .environment(\.colorScheme, scheme), width: 420, height: 700,
-                        url: directory.appendingPathComponent("panel-\(suffix).png"), scheme: scheme)
-                    for (name, value) in [("today", snapshot), ("future", futureSnapshot)] {
-                        await writeSnapshot(DashboardCard(section: .quota, snapshot: value)
-                            .environmentObject(store).environmentObject(settings).environment(\.meterTheme, theme)
-                            .environment(\.colorScheme, scheme), width: 418,
-                            url: directory.appendingPathComponent("quota-\(name)-\(suffix).png"), scheme: scheme)
-                    }
-                    for section in [SettingsSection.general, .fonts, .refresh, .updates] {
-                        await writeSnapshot(SettingsPanelView(initialSection: section)
-                            .environmentObject(store).environmentObject(settings)
-                            .environmentObject(UpdateController(previewState: .idle))
-                            .environment(\.colorScheme, scheme), width: 820, height: 620,
-                            url: directory.appendingPathComponent("settings-\(section.rawValue)-\(suffix).png"), scheme: scheme)
-                    }
-                    await writeSnapshot(QuotaStatusSettingsView().padding(30).background(Color.meterCard)
-                        .environmentObject(settings).environment(\.meterTheme, theme).environment(\.colorScheme, scheme),
-                        width: 655, url: directory.appendingPathComponent("status-copy-\(suffix).png"), scheme: scheme)
-                }
-            }
-            try? Data("Preferences views exported successfully\n".utf8).write(to: directory.appendingPathComponent("complete.txt"))
-            return
-        }
-        if ProcessInfo.processInfo.environment["CODEX_METER_SNAPSHOT_SCOPE"] == "compact" {
-            for appearance in [AppAppearance.light, .dark] {
-                settings.appearance = appearance
-                let scheme: ColorScheme = appearance == .dark ? .dark : .light
-                for theme in PanelTheme.allCases {
-                    settings.panelTheme = theme
-                    let suffix = "\(theme.rawValue)-\(appearance.rawValue)"
-                    await writeSnapshot(MeterPanelView().environmentObject(store).environmentObject(settings)
-                        .environment(\.colorScheme, scheme), width: 420, height: 700,
-                        url: directory.appendingPathComponent("panel-\(suffix).png"), scheme: scheme)
-                    for section in [DashboardSection.tokenActivity, .monthlyUsage] {
-                        await writeSnapshot(DashboardCard(section: section, snapshot: snapshot)
-                            .environmentObject(store).environmentObject(settings).environment(\.meterTheme, theme)
-                            .environment(\.colorScheme, scheme), width: 418,
-                            url: directory.appendingPathComponent("\(section == .tokenActivity ? "today" : "history")-\(suffix).png"), scheme: scheme)
-                    }
-                }
-            }
-            try? Data("Compact views exported successfully\n".utf8).write(to: directory.appendingPathComponent("complete.txt"))
-            return
-        }
-        let cardNames: [DashboardSection: String] = [.quota: "quota", .pacificClock: "pacific-clock", .tokenActivity: "today", .activityOverview: "overview",
-                                                    .monthlyUsage: "history", .usageHeatmap: "heatmap", .usageSummary: "summary", .creditsBalance: "credits", .resetCredits: "reset-cards"]
-        for appearance in [AppAppearance.light, .dark] {
-            settings.appearance = appearance
-            let scheme: ColorScheme = appearance == .dark ? .dark : .light
-            for theme in PanelTheme.allCases {
-                settings.panelTheme = theme
-                let suffix = "\(theme.rawValue)-\(appearance.rawValue)"
-                await writeSnapshot(MeterPanelView().environmentObject(store).environmentObject(settings)
-                    .environment(\.colorScheme, scheme), width: 420, height: 700,
-                    url: directory.appendingPathComponent("panel-\(suffix).png"), scheme: scheme)
-                for section in DashboardSection.allCases {
-                    await writeSnapshot(DashboardCard(section: section, snapshot: snapshot)
-                        .padding(.top, theme.isInstrument ? 1 : 0)
-                        .overlay(alignment: .top) { if theme.isInstrument { Color.meterBorder.frame(height: 1) } }
-                        .environmentObject(store).environmentObject(settings).environment(\.meterTheme, theme)
-                        .environment(\.colorScheme, scheme), width: 420,
-                        url: directory.appendingPathComponent("card-\(cardNames[section]!)-\(suffix).png"), scheme: scheme)
-                }
-            }
-            settings.panelTheme = .quiet
-            for section in SettingsSection.allCases {
-                settings.appearance = .system
-                let fixture = StorageInfo(bytes: 4_200_000, dailyRows: 120, checkpoints: 18,
-                                          oldest: DateOnlyParser.date(from: "2026-09-01", timeZone: .current), newest: Date())
-                await writeSnapshot(SettingsPanelView(initialSection: section, initialStorageInfo: fixture)
-                    .environmentObject(store).environmentObject(settings).environmentObject(UpdateController(previewState: .idle))
-                    .environment(\.colorScheme, scheme), width: 820, height: 620,
-                    url: directory.appendingPathComponent("settings-\(section.rawValue)-\(appearance.rawValue).png"), scheme: scheme)
-            }
-            for dialog in [SettingsPreviewDialog.language, .cleanup] {
-                let name = dialog == .language ? "language" : "cleanup"
-                let fixture = StorageInfo(bytes: 4_200_000, dailyRows: 120, checkpoints: 18,
-                                          oldest: DateOnlyParser.date(from: "2026-09-01", timeZone: .current), newest: Date())
-                await writeSnapshot(SettingsPanelView(initialSection: dialog == .language ? .general : .data,
-                                                       initialStorageInfo: fixture, previewDialog: dialog)
-                    .environmentObject(store).environmentObject(settings).environmentObject(UpdateController(previewState: .idle))
-                    .environment(\.colorScheme, scheme), width: 820, height: 620,
-                    url: directory.appendingPathComponent("settings-\(name)-\(appearance.rawValue).png"), scheme: scheme)
-            }
-            for scenario in ["loading", "error", "signedout", "nocodex", "stale"] {
-                let scenarioStore = UsageStore(loader: DebugScenarioUsageLoader(scenario: scenario),
-                                               localUsageLoader: DebugDemoLocalTokenUsageLoader(), settings: settings,
-                                               modelLoader: DebugDemoAccountModelLoader())
-                if scenario != "loading" { await scenarioStore.refresh() }
-                if scenario == "stale" { await scenarioStore.refresh() }
-                await writeSnapshot(MeterPanelView().environmentObject(scenarioStore).environmentObject(settings)
-                    .environment(\.colorScheme, scheme), width: 420, height: 700,
-                    url: directory.appendingPathComponent("state-\(scenario)-\(appearance.rawValue).png"), scheme: scheme)
-            }
-        }
-        try? Data("Native views exported successfully\n".utf8).write(to: directory.appendingPathComponent("complete.txt"))
-    }
-
-    /// Renders the production SwiftUI views through AppKit, including native controls.
-    @MainActor private func writeSnapshot<Content: View>(_ content: Content, width: CGFloat, height: CGFloat? = nil,
-                                                         url: URL, scheme: ColorScheme,
-                                                         settleDelay: Duration = .milliseconds(80)) async {
-        let hosting = NSHostingView(rootView: content.frame(width: width).fixedSize(horizontal: false, vertical: height == nil))
-        hosting.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
-        hosting.setFrameSize(NSSize(width: width, height: height ?? 800))
-        let window = NSWindow(contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.appearance = hosting.appearance
-        window.contentView = hosting
-        defer { window.contentView = nil }
-        hosting.layoutSubtreeIfNeeded()
-        if height == nil { hosting.setFrameSize(NSSize(width: width, height: hosting.fittingSize.height)) }
-        try? await Task.sleep(for: settleDelay)
-        hosting.layoutSubtreeIfNeeded()
-        guard let bitmap = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) else { return }
-        hosting.cacheDisplay(in: hosting.bounds, to: bitmap)
-        guard let png = bitmap.representation(using: .png, properties: [:]) else { return }
-        try? png.write(to: url, options: .atomic)
+            .environmentObject(store).environmentObject(antigravity).environmentObject(settings)
     }
 }
 
-private actor DebugScenarioUsageLoader: CodexUsageLoading {
-    let scenario: String
-    let usesEnvironmentOverrides: Bool
-    private var requests = 0
-    init(scenario: String, usesEnvironmentOverrides: Bool = true) {
-        self.scenario = scenario
-        self.usesEnvironmentOverrides = usesEnvironmentOverrides
-    }
-    func fetchSnapshot() async throws -> CodexUsageSnapshot {
-        requests += 1
-        if scenario == "loading" || scenario == "partial" { try await Task.sleep(for: .seconds(10)) }
-        if scenario == "error" || (scenario == "stale" && requests > 1) { throw CodexMeterError.timeout }
-        if scenario == "nocodex" { throw CodexMeterError.codexNotFound }
-        if scenario == "signedout" {
-            return CodexUsageSnapshot(fetchedAt: Date(), account: nil, rateLimitBuckets: [], usageSummary: nil, dailyUsage: [])
-        }
-        return try await DebugDemoUsageLoader(usesEnvironmentOverrides: usesEnvironmentOverrides).fetchSnapshot()
+struct DebugAntigravityQuotaLoader: AntigravityQuotaLoading {
+    func fetchQuota(executablePath: String) async throws -> AntigravityQuota {
+        let now = Date()
+        let low = ProcessInfo.processInfo.environment["CODEX_METER_QUOTA_PREVIEW"] == "low"
+        return AntigravityQuota(fetchedAt: now, pools: [
+            .gemini: [
+                .fiveHours: AntigravityBucket(remainingPercent: low ? 18 : 94, resetsAt: now.addingTimeInterval(3 * 3_600)),
+                .weekly: AntigravityBucket(remainingPercent: 77, resetsAt: now.addingTimeInterval(4 * 86_400)),
+            ],
+            .thirdParty: [
+                .fiveHours: AntigravityBucket(remainingPercent: 100, resetsAt: nil),
+                .weekly: AntigravityBucket(remainingPercent: low ? 11 : 47, resetsAt: now.addingTimeInterval(23 * 3_600)),
+            ],
+        ])
     }
 }
 
-private struct DebugIdentityLocalTokenUsageLoader: LocalTokenUsageLoading {
-    let delayed: Bool
-
-    func usage(at now: Date) async -> LocalTokenUsageSnapshot {
-        if delayed {
-            do { try await Task.sleep(for: .seconds(10)) }
-            catch { return LocalTokenUsageSnapshot(today: .zero, lifetime: nil) }
-        }
-        return await DebugDemoLocalTokenUsageLoader(compact: true).usage(at: now)
+struct DebugAntigravityActivityLoader: AntigravityActivityLoading {
+    func fetchActivity() async -> AntigravityActivity {
+        let now = Date()
+        let calendar = Calendar.current
+        let rows = ["Prepare release notes", "Sidebar spacing", "Review import workflow", "Check plugin selection", "Add translations"]
+        return AntigravityActivity(
+            fetchedAt: now,
+            sourceTotals: [.app: .init(conversations: 28, steps: 1_126), .cli: .init(conversations: 17, steps: 546)],
+            cacheBytes: 26_500_000,
+            stepsByDay: (0..<32).compactMap { offset in
+                guard offset % 3 != 2, let day = calendar.date(byAdding: .day, value: -offset, to: now) else { return nil }
+                return DailyTokenUsage(date: day, tokens: Int64((offset * 31 + 54) % 289))
+            },
+            recent: rows.enumerated().map { offset, title in
+                AntigravityConversation(id: String(offset), title: title, source: offset < 2 ? .cli : .app,
+                                        stepCount: Int64(42 - offset * 7), modifiedAt: now.addingTimeInterval(-Double(offset) * 3_600),
+                                        status: "idle", bytes: Int64(8 - offset) * 1_100_000)
+            }
+        )
     }
-}
-
-private struct DebugPreviewStartupManager: LaunchAtLoginManaging, CodexLifecycleManaging {
-    func setEnabled(_ isEnabled: Bool) throws {}
 }
 #endif

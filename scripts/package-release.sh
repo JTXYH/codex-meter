@@ -55,7 +55,7 @@ if [[ -n "${NOTARYTOOL_PROFILE:-}" ]]; then
         print -u2 "NOTARYTOOL_PROFILE requires a Developer ID Application signing identity."
         exit 1
     fi
-    /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$APP_DIR" "$ARCHIVE_PATH"
+    /usr/bin/ditto -c -k --norsrc --keepParent "$APP_DIR" "$ARCHIVE_PATH"
     xcrun notarytool submit "$ARCHIVE_PATH" \
         --keychain-profile "$NOTARYTOOL_PROFILE" \
         --wait
@@ -66,7 +66,7 @@ fi
 if [[ -f "$ARCHIVE_PATH" ]]; then
     /bin/rm "$ARCHIVE_PATH"
 fi
-/usr/bin/ditto -c -k --sequesterRsrc --keepParent "$APP_DIR" "$ARCHIVE_PATH"
+/usr/bin/ditto -c -k --norsrc --keepParent "$APP_DIR" "$ARCHIVE_PATH"
 (
     cd "$PROJECT_DIR/dist"
     /usr/bin/shasum -a 256 "$ARCHIVE_NAME" > "$CHECKSUM_NAME"

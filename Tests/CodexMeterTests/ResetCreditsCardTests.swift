@@ -1,5 +1,4 @@
-import AppKit
-import SwiftUI
+import Foundation
 import Testing
 @testable import CodexMeter
 
@@ -72,91 +71,4 @@ struct ResetCreditsCardTests {
         #expect(value.groups[1].rows[0].index == "02")
     }
 
-    @Test @MainActor
-    func nativeCardRendersBothThemesAndAccountStates() throws {
-        let originalAppearance = NSApplication.shared.appearance
-        defer { NSApplication.shared.appearance = originalAppearance }
-        let settings = AppSettings(defaults: SQLitePreferences(database: try SQLiteStore()),
-                                   preferredLanguages: ["zh-Hans"],
-                                   launchAtLoginManager: ResetCardTestLoginManager(),
-                                   codexLifecycleManager: ResetCardTestLifecycleManager())
-        let fixture = try CodexResponseParser.parse(
-            accountData: Data(#"{"result":{"account":null}}"#.utf8),
-            rateLimitsData: Data(#"{"result":{"rateLimitResetCredits":{"availableCount":2,"credits":[{"id":"card-one","resetType":"codexRateLimits","status":"available","grantedAt":1790707824,"expiresAt":1793299824,"title":"Full reset","description":null},{"id":"card-two","resetType":"codexRateLimits","status":"available","grantedAt":1791415344,"expiresAt":1794007344,"title":"Full reset","description":null}]}}}"#.utf8),
-            usageData: Data(#"{"result":{}}"#.utf8))
-        let cards = try #require(fixture.resetCredits?.credits)
-        #expect(cards.count == 2)
-        let exportDirectory = ProcessInfo.processInfo.environment["CODEX_METER_RESET_CARDS_SNAPSHOT_DIR"]
-            .map { URL(fileURLWithPath: $0, isDirectory: true) }
-        if let exportDirectory {
-            try FileManager.default.createDirectory(at: exportDirectory, withIntermediateDirectories: true)
-        }
-
-        @MainActor func render(_ name: String, credits: RateLimitResetCredits?, theme: PanelTheme = .quiet,
-                               appearance: AppAppearance = .light, language: AppLanguage = .simplifiedChinese,
-                               maximumFonts: Bool = false) throws -> CGFloat {
-            settings.panelTheme = theme
-            settings.appearance = appearance
-            settings.language = language
-            settings.fontSettings = MeterFontSettings()
-            if maximumFonts {
-                for role in MeterTextRole.allCases {
-                    settings.fontSettings.setSize(role.range.upperBound, role: role, section: .resetCredits)
-                }
-            }
-            let snapshot = CodexUsageSnapshot(fetchedAt: fixture.fetchedAt, account: nil, rateLimitBuckets: [],
-                                              usageSummary: nil, dailyUsage: [], resetCredits: credits)
-            let view = ResetCreditsCard(snapshot: snapshot)
-                .meterTypography(for: .resetCredits)
-                .environmentObject(settings)
-                .environment(\.meterTheme, theme)
-                .environment(\.meterCardHasBottomBorder, false)
-                .environment(\.colorScheme, appearance == .dark ? .dark : .light)
-                .foregroundStyle(Color.meterPrimary)
-            let renderer = ImageRenderer(content: view)
-            renderer.proposedSize = ProposedViewSize(width: 420, height: nil)
-            renderer.scale = 2
-            let image = try #require(renderer.nsImage)
-            #expect(image.size.width == 420)
-            #expect(image.size.height.isFinite && image.size.height > 100)
-            if let exportDirectory {
-                let tiff = try #require(image.tiffRepresentation)
-                let bitmap = try #require(NSBitmapImageRep(data: tiff))
-                let png = try #require(bitmap.representation(using: .png, properties: [:]))
-                try png.write(to: exportDirectory.appendingPathComponent("reset-cards-\(theme.rawValue)-\(appearance.rawValue)-\(name).png"), options: .atomic)
-            }
-            return image.size.height
-        }
-
-        var baseline: CGFloat = 0
-        for theme in PanelTheme.allCases {
-            for appearance in [AppAppearance.light, .dark] {
-                let height = try render("available", credits: fixture.resetCredits, theme: theme, appearance: appearance)
-                #expect(height > 180 && height < 220)
-                baseline = height
-            }
-        }
-        _ = try render("partial", credits: .init(availableCount: 5, credits: cards))
-        _ = try render("count-only", credits: .init(availableCount: 5, credits: nil))
-        _ = try render("empty", credits: .init(availableCount: 0, credits: []))
-        _ = try render("unavailable", credits: nil)
-        let five = cards + (3...5).map { index in
-            card("card-\(index)", expiresAt: Date(timeIntervalSince1970: 1_794_007_344 + Double(index * 86_400)))
-        }
-        let expanded = try render("five", credits: .init(availableCount: 5, credits: five))
-        #expect(expanded >= baseline + 3 * 48)
-        for theme in PanelTheme.allCases {
-            let large = try render("spanish-max-fonts", credits: fixture.resetCredits, theme: theme,
-                                   language: .spanish, maximumFonts: true)
-            #expect(large > baseline)
-        }
-    }
-}
-
-private struct ResetCardTestLoginManager: LaunchAtLoginManaging {
-    func setEnabled(_ isEnabled: Bool) throws {}
-}
-
-private struct ResetCardTestLifecycleManager: CodexLifecycleManaging {
-    func setEnabled(_ isEnabled: Bool) throws {}
 }

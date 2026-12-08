@@ -2,7 +2,7 @@ import SwiftUI
 
 struct QuotaStatusSettingsView: View {
     @EnvironmentObject private var settings: AppSettings
-    @Environment(\.meterTheme) private var theme
+    @Environment(\.meterBrand) private var brand
 
     var body: some View {
         SettingsCard {
@@ -30,7 +30,7 @@ struct QuotaStatusSettingsView: View {
                 }
                 Button(text(.restore)) { settings.quotaStatusMessages = QuotaStatusMessages() }
                     .buttonStyle(SettingsButtonStyle(kind: .link))
-                    .foregroundStyle(theme.accent)
+                    .foregroundStyle(brand.accent)
                     .accessibilityIdentifier("quota-status-restore")
             }.padding(18)
         }

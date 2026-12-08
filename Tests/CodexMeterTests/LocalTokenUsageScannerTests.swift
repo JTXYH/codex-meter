@@ -158,7 +158,7 @@ struct LocalTokenUsageScannerTests {
         let file = try fixture.makeRolloutFile(lines: [
             turnContextEntry(timestamp: "2026-08-10T02:00:00Z", model: "yesterday-model"),
             #"{"timestamp":"2026-08-10T02:00:01Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":800},"last_token_usage":{"total_tokens":800}}}}"#,
-            turnContextEntry(timestamp: "2026-08-11T02:00:00Z", model: "today-model"),
+            #"{"timestamp":"2026-08-11T02:00:00Z","type":"turn_context","payload":{"model":"today-model","service_tier":"fast"}}"#,
             #"{"timestamp":"2026-08-11T02:00:00Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":800},"last_token_usage":{"total_tokens":800}}}}"#,
             tokenEntry(timestamp: "2026-08-11T02:00:01Z", tokens: 120),
         ])
@@ -170,7 +170,10 @@ struct LocalTokenUsageScannerTests {
 
         let first = await scanner().usage(at: fixture.now)
         #expect(first.today.totalTokens == 120)
-        #expect(first.dailyModelUsage.map(\.model) == ["today-model"])
+        let models = ModelUsageBuilder.models(from: first.dailyModelUsage, period: .day,
+                                             containing: fixture.now, calendar: fixture.calendar)
+        #expect(models.map(\.displayModel) == ["today-model"])
+        #expect(models.first?.isFast == true)
         #expect(first.dailyModelUsage.map { $0.usage.totalTokens } == [120])
         #expect(first.dailyModelUsage.allSatisfy { fixture.calendar.isDate($0.day, inSameDayAs: fixture.now) })
         #expect(first.lifetime == nil)

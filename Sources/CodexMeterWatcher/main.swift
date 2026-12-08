@@ -73,7 +73,7 @@ private final class CodexMeterWatcher: NSObject {
                 guard let self else { return }
                 self.isOpeningMeter = false
                 if let error {
-                    NSLog("Codex Meter watcher could not open the app: %@", error.localizedDescription)
+                    NSLog("AgentMeter watcher could not open the app: %@", error.localizedDescription)
                 } else if !self.isCodexRunning {
                     // Codex might quit while the asynchronous launch is in flight.
                     app?.terminate()

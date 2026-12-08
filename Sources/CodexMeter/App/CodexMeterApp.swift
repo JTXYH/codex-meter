@@ -22,15 +22,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let store = UsageStore.shared
         let rootView = DebugPreviewHost(
             store: store,
+            antigravity: AntigravityStore.shared,
             settings: AppSettings.shared
         )
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 420, height: 700),
+            contentRect: NSRect(origin: .zero, size: MenuBarPanelPosition.size),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false
         )
-        window.title = "Codex Meter Preview"
+        window.title = "\(L10n.appName) Preview"
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: rootView)
         window.center()
@@ -41,6 +42,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func applicationWillTerminate(_ notification: Notification) { MenuBarPanelController.shared.stop() }
 
     @objc private func openSettings() { SettingsWindowController.shared.show() }
 
@@ -57,7 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsItem.target = self
         appMenu.addItem(settingsItem)
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: L10n.text(.quit, language: language) + " Codex Meter",
+        appMenu.addItem(withTitle: L10n.text(.quit, language: language),
                         action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         let fileMenu = NSMenu(title: "File")

@@ -1,80 +1,86 @@
-# Codex Meter 2.0
+# AgentMeter
 
 [简体中文](README.md) · [繁體中文](README.zh-Hant.md) · English · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md)
 
-<img src="Resources/AppIcon.png" alt="Codex Meter icon" width="96">
+<img src="Resources/AppIcon.png" alt="AgentMeter icon" width="96">
 
-A native macOS menu bar app for Codex account limits, usage across devices, and live token counts on your Mac. Click the menu bar item to open the panel.
+A native macOS menu bar app for monitoring **Codex** and **Antigravity** quotas, cross-device Codex usage, live local token counts, and local Antigravity activity. Click the menu bar item to open the panel.
 
-Codex Meter is an independent open-source project, unaffiliated with OpenAI.
+AgentMeter evolved from Codex Meter and is an independent open-source project, unaffiliated with OpenAI or Google.
 
-[Download v2.0.0](https://github.com/JTXYH/codex-meter/releases/download/v2.0.0/CodexMeter-2.0.0-macOS.zip) · [Release notes](https://github.com/JTXYH/codex-meter/releases/tag/v2.0.0) · [Report an issue](https://github.com/JTXYH/codex-meter/issues)
+[Download latest release](https://github.com/JTXYH/codex-meter/releases/latest) · [All releases](https://github.com/JTXYH/codex-meter/releases) · [Report an issue](https://github.com/JTXYH/codex-meter/issues)
 
 ## Screenshots
 
 Screenshots use demo data.
 
-| A · Quiet panel | B · Data panel |
+| Codex panel | Antigravity panel |
 | --- | --- |
-| ![Quiet panel](docs/images/panel-light.png) | ![Data panel](docs/images/panel-data.png) |
+| ![Codex panel](docs/images/panel-codex.png) | ![Antigravity panel](docs/images/panel-antigravity.png) |
 
-![Shared settings center](docs/images/settings.png)
+![Unified settings center](docs/images/settings.png)
 
 ## Features
 
-- **Two themes:** a purple quota ring in the quiet panel and a green horizontal gauge in the data panel. Settings use the selected theme's accent. Both themes support system, light, and dark appearance.
-- **Limits and reset times:** the menu bar shows the remaining 5-hour allowance, falling back to the weekly window when needed. The panel shows the windows returned for your account. You can customize the available, low-quota, and waiting-for-reset messages.
-- **Today's details:** incremental reads of local token counters every 5 seconds, with input, output, cached input, and model details. *Used today* tracks quota from local midnight on your Mac and updates with each quota refresh. Click the percentage to see how much you used before and after a reset card.
-- **Account history:** daily, weekly, monthly, and yearly token totals from the official account endpoints, including other devices and cloud tasks. Model names, Fast labels, and usage shares appear when the response supports them.
-- **Activity:** yesterday, the last 7 days, this month, a 120-day heatmap, and account-provided lifetime tokens, streaks, and longest single task.
-- **Reset cards:** the official available count and each available card's expiry date and time, sorted by expiry. Cards are read-only; the app does not redeem them.
-- **Credits balance:** the account's extra usage balance, displayed using the conversion described below.
-- **Shared settings:** card visibility and drag ordering, menu bar ring size, global or per-card font sizes, refresh frequency, startup behavior, language, and local data cleanup.
-- **Updates and privacy:** in-app updates through Sparkle. Email addresses are masked by default; click to reveal them temporarily. Closing the panel hides them again.
+- **Multi-agent panel and menu bar:** switch between **Codex** (emerald) and **Antigravity** (cobalt) from the top Agent Dock. The header wash, active card border, progress bars, and settings center follow the active agent, with system, light, and dark appearance support. The menu bar displays horizontal progress capsules and remaining percentages for **Codex only**, **Antigravity only**, or **Codex + AGY (Gemini first)**, with adjustable icon size (12–22 pt) and red alerts below 30% or on error.
+- **Codex quota and reset times:** shows the remaining 5-hour allowance and reset time, falling back to the weekly window when needed, along with a weekly remaining strip. Customize the available, low-quota, and waiting-for-reset status messages.
+- **Codex today’s details:** reads local token counters incrementally every 5 seconds with input, output, cached input, and collapsible *Today’s models*. *Used today* tracks quota from local midnight on your Mac per account; click the percentage to see usage before and after a reset card.
+- **Codex credits, history, and activity:** *Credits & reset cards* combines extra Credits (`1 Credit = US$0.04`) with read-only reset cards and per-card expiries. *Account history* covers daily, weekly, monthly, and yearly cross-device token totals with model names, Fast labels, and `credits`-weight shares. *Account activity* combines yesterday, last 7 days, and this month totals, a 120-day heatmap, current streak, lifetime tokens, peak day, and longest single task.
+- **Antigravity quota and daily consumption:** runs `agy usage --json` to display **Gemini** (5-hour and weekly tiles) and **Claude & GPT** (3P compact strip) remaining quotas and reset times. *Quota used today* tracks local consumption from midnight and **smooths by cycle** to handle mid-cycle dynamic rebounds and cycle resets; click a pool row to inspect per-window cycle details.
+- **Antigravity local activity and recent conversations:** reads Antigravity Desktop and Antigravity CLI records locally (read-only) to show total conversations, total steps, cache size, desktop vs. CLI breakdown, a 120-day steps heatmap, and the 5 most recent conversations.
+- **Header clock and unified settings:** optional Pacific Time (`PT`) popover (automatic DST + local time) and one-click *Refresh all*. Configure per-agent card visibility and drag/arrow ordering, global or per-card text sizes, automatic refresh intervals (1–1,440 min), startup behavior, Antigravity toggle and custom `agy` path, language, and local data cleanup.
+- **Updates and privacy:** in-app updates via Sparkle; Codex email addresses are masked by default, revealed for 15 seconds on click, and hidden again when closing the panel or switching agents.
 
-The interface supports Simplified Chinese, Traditional Chinese, English, Japanese, Korean, and Spanish. The first launch follows your preferred system language, with English as the fallback.
+The interface supports Simplified Chinese, Traditional Chinese, English, Japanese, Korean, and Spanish. The first launch matches your preferred system language, falling back to English.
 
 ## Install and use
 
-Requires macOS 14 Sonoma or later. Universal builds support Apple Silicon and Intel Macs. Install the [Codex desktop app or CLI](https://github.com/openai/codex) and sign in with a ChatGPT account first.
+Requires macOS 14 Sonoma or later. Universal builds support Apple Silicon and Intel Macs.
 
-1. Download the ZIP from [GitHub Releases](https://github.com/JTXYH/codex-meter/releases/latest), extract it, and move `CodexMeter.app` to Applications.
-2. Open Codex Meter and click its quota ring in the menu bar.
-3. Use the top-right button to refresh, the bottom-left gear to open settings, and the bottom-right power button to quit.
+- **Codex:** install the [Codex desktop app or CLI](https://github.com/openai/codex) and sign in with a ChatGPT account.
+- **Antigravity** (optional): install and sign in to the Antigravity CLI (`agy`) to read quotas, or disable Antigravity / set a custom `agy` path in Settings → General.
+
+Steps:
+
+1. Download the ZIP from [GitHub Releases](https://github.com/JTXYH/codex-meter/releases/latest), extract it, and move `CodexMeter.app` (displayed as **AgentMeter**) to Applications.
+2. Open the app, click the menu bar capsules to open the panel, and switch between Codex and Antigravity using the top Agent Dock.
+3. Use the top-right button to refresh all enabled agents, the `PT` pill to check Pacific and local time, the bottom-left gear for settings, and the bottom-right power button to quit.
 4. Choose manual startup, launch at login, or follow Codex in settings. The last two options are mutually exclusive. Following Codex requires the packaged app and may require allowing its background helper in macOS Login Items & Extensions.
 
 The build script uses ad-hoc signing by default; this does not imply Apple notarization. If macOS blocks the first launch, verify the release source and SHA-256 checksum before using Open Anyway in System Settings → Privacy & Security.
 
-Release builds offer Check for Updates under About & Updates and scheduled checks every 6 hours. Sparkle verifies update packages before installation. Development builds do not check automatically.
+Release builds offer Check for Updates under About & Updates and check automatically every 6 hours. Sparkle verifies update packages before installation. Development builds do not check automatically.
 
 ## Data sources
 
 | Data | Source and meaning |
 | --- | --- |
-| Account, limits, reset times | The local Codex CLI's official `app-server`: `account/read` and `account/rateLimits/read`. |
-| Historical tokens, heatmap, account summary | Account statistics from `account/usage/read`. Missing dates stay missing; local history does not fill the gaps. |
-| Historical models and shares | The official account's `daily-token-usage-breakdown` endpoint. Each share is the model's summed `credits` weights divided by all weights in the same response. It is not a token share or a dollar cost. Missing weights leave model names visible without shares. |
-| Today's tokens and model details | Today's counter events in local Codex session and archive logs, covering this Mac only. |
-| Reset cards | `rateLimitResetCredits` from `account/rateLimits/read`. The badge uses `availableCount`; each expiry comes from the available-card details. If details are missing, the app keeps the official count and shows a notice. |
-| Credits balance | Official Credits, converted for display at a fixed `1 Credit = US$0.04`. This is separate from token-based API costs. |
+| Codex account, limits, reset times | Local Codex CLI’s official `app-server`: `account/read` and `account/rateLimits/read`. |
+| Codex historical tokens, heatmap, summary | Account statistics from `account/usage/read`. Missing dates stay missing; local history does not fill gaps. |
+| Codex historical models and shares | Official `daily-token-usage-breakdown` endpoint. Each share is the model’s summed `credits` weights divided by all weights in the same response—not a token share or dollar cost. Missing weights leave model names visible without shares. |
+| Codex today’s tokens and model details | Today’s counter events in local Codex session and archive logs, covering this Mac only. |
+| Codex reset cards and Credits | Reset cards come from `rateLimitResetCredits` in `account/rateLimits/read` (read-only; the app does not redeem cards). Credits use a fixed `1 Credit = US$0.04` display conversion and are separate from token-based API costs. |
+| Antigravity quotas and reset times | Runs `agy usage --json` locally to parse 5-hour and weekly buckets for Gemini and Claude & GPT pools. Locates `agy` via custom path, `PATH`, `~/.local/bin/agy`, `/opt/homebrew/bin/agy`, and `/usr/local/bin/agy`. |
+| Antigravity quota used today | Locally recorded `agy` quota readings since Mac local midnight, summed across cycles with dynamic rebound smoothing. |
+| Antigravity local activity and recent conversations | Read-only reads of `conversation_summaries.db` and `conversations/` cache sizes under `~/.gemini/antigravity/` (desktop) and `~/.gemini/antigravity-cli/` (CLI). |
 
-Today’s token counts and account token history share **UTC day boundaries** to avoid overlapping local “today” with account “yesterday.” Weeks run Monday through Sunday in UTC. Quota resets and card expiry times use your Mac's current time zone. Historical totals use only the account response, including any data for today; local live counts are never added to them.
+Codex today’s token counts and account token history share **UTC day boundaries** (weeks run Monday through Sunday in UTC) to avoid overlapping local “today” with account “yesterday.” Historical totals use only the account response and never add local live counts. Codex and Antigravity *Quota used today* and the Antigravity 120-day steps heatmap use your Mac’s **local calendar and midnight**. Reset and expiry times use your Mac’s current time zone.
 
-API cost calculations and their settings have been removed. API key or Amazon Bedrock sign-ins may not expose ChatGPT account limits, model history, or reset cards. Account responses may arrive late or omit fields. Failed refreshes retain the last successful data; an initial failure offers a retry.
+API key or Amazon Bedrock sign-ins may not expose ChatGPT account limits, model history, or reset cards. Account responses may arrive late or omit fields. Failed refreshes retain the last successful data; an initial failure offers a retry.
 
 ## Local storage and privacy
 
-Settings, local counters, and log read positions are stored in:
+Settings, local counters, log read positions, and local quota readings are stored in:
 
 ```text
 ~/Library/Application Support/CodexMeter/meter.sqlite
 ```
 
-SQLite uses WAL and transactions. The app saves the day’s quota readings locally by account so it can resume after a restart. Full account snapshots, token history, and model results stay in memory. The app extracts usage counters from logs without storing or uploading conversation text.
+Upgrades from earlier Codex Meter builds keep this database path and existing preferences automatically. SQLite uses WAL and transactions. Full Codex account snapshots, token history, and model results stay in memory only. The app extracts usage counters and conversation metadata without storing or uploading conversation text, and opens closed Antigravity WAL databases in read-only immutable mode so no extra sidecar files are created.
 
-Model-history requests use the existing ChatGPT sign-in from `$CODEX_HOME/auth.json` (default: `~/.codex/auth.json`). After checking the account identity, the app sends the request to `chatgpt.com`. Access tokens are not written to the app database or logs.
+Codex model-history requests use the existing ChatGPT sign-in from `$CODEX_HOME/auth.json` (default: `~/.codex/auth.json`). After verifying the account identity, requests go to `chatgpt.com`. Access tokens are never written to the app database or logs.
 
-Settings → Local Data can remove saved local statistics by age or clear them all. It preserves original Codex logs, account statistics, and settings. The cleanup boundary persists so old events are not imported again after a restart.
+Settings → Local Data can remove saved local statistics (Codex local token records, Codex daily quota readings, and Antigravity quota readings) by age or clear them all, while preserving original Codex and Antigravity logs, account history, and settings. The cleanup boundary persists so old events are not re-imported after a restart.
 
 Do not attach access tokens, `auth.json`, full email addresses, or raw account responses to public issues.
 
@@ -88,14 +94,14 @@ cd codex-meter
 ./scripts/build-app.sh release
 ```
 
-The app is written to `dist/CodexMeter.app`. Each build clears old products from the project's `dist/` first. A manually selected CLI takes priority; automatic discovery prefers the CLI bundled with the Codex/ChatGPT desktop app, then checks common installation paths.
+The app is written to `dist/CodexMeter.app` (displayed as **AgentMeter**). Each build clears old products from the project’s `dist/` first. A manually selected Codex CLI takes priority; automatic discovery prefers the CLI bundled with the Codex/ChatGPT desktop app, then checks common installation paths.
 
 ```bash
 swift run CodexMeter
 swift test
 ```
 
-See the [release guide](docs/releasing.md) for packaging and signing. `master` contains version 2.0. The previously published `master` is preserved on the [V1.0 branch](https://github.com/JTXYH/codex-meter/tree/V1.0).
+See the [release guide](docs/releasing.md) for packaging and signing. Earlier 1.x releases are preserved on the [V1.0 branch](https://github.com/JTXYH/codex-meter/tree/V1.0).
 
 ## License
 

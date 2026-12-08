@@ -16,6 +16,14 @@ struct ModelTokenUsage: Identifiable, Equatable, Sendable {
     var id: String { model }
     let model: String
     let usage: LocalTokenUsage
+
+    private static let fastSuffix = "\u{1F}fast"
+    var isFast: Bool { model.hasSuffix(Self.fastSuffix) }
+    var displayModel: String { isFast ? String(model.dropLast(Self.fastSuffix.count)) : model }
+
+    static func key(_ model: String, tier: String?) -> String {
+        tier?.lowercased() == "fast" ? model + fastSuffix : model
+    }
 }
 
 enum ModelUsageBuilder {

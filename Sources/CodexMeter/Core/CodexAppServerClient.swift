@@ -201,8 +201,8 @@ private struct AppServerRunner {
                 "params": [
                     "clientInfo": [
                         "name": "codex_meter",
-                        "title": "Codex Meter",
-                        "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.0.0",
+                        "title": L10n.appName,
+                        "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.1.0",
                     ],
                 ],
             ],

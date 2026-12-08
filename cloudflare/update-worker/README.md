@@ -1,6 +1,6 @@
-# Codex Meter update service
+# AgentMeter (Codex Meter) legacy update service
 
-This Cloudflare Worker serves the JSON update manifest used by early Codex Meter releases. Codex Meter 2.0 uses the signed Sparkle feed on GitHub and does not call this service. Keep the Worker running so older installations can still discover the latest release.
+This Cloudflare Worker serves the JSON update manifest used by early Codex Meter 1.x releases. AgentMeter (starting from Codex Meter 2.0) uses the signed Sparkle feed on GitHub and does not call this service. Keep the Worker running so older installations can still discover the latest release.
 
 ## Endpoints
 
@@ -30,6 +30,6 @@ npx wrangler secret put GITHUB_TOKEN
 npx wrangler deploy
 ```
 
-Publishing a Codex Meter release does not require redeploying this Worker. It reads the repository's latest release automatically.
+Publishing a new release does not require redeploying this Worker. It reads the repository's latest release automatically.
 
-See the [app README](../../README.en.md), [2.0 release notes](../../docs/releases/v2.0.0.md) and [MIT License](../../LICENSE).
+See the [app README](../../README.en.md), [release guide](../../docs/releasing.md) and [MIT License](../../LICENSE).

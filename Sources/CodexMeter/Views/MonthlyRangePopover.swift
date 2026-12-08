@@ -3,7 +3,7 @@ import SwiftUI
 
 struct MonthlyRangePopover: View {
     @Environment(\.meterFontSizes) private var fontSizes
-    @Environment(\.meterTheme) private var theme
+    @Environment(\.meterBrand) private var brand
     let selection: Int
     let language: AppLanguage
     var period: UsagePeriod = .month
@@ -26,11 +26,11 @@ struct MonthlyRangePopover: View {
                             .accessibilityHidden(true)
                     }
                     .meterText(.detail, size: 11)
-                    .foregroundStyle(isSelected ? theme.accent : Color.meterPrimary)
+                    .foregroundStyle(isSelected ? brand.accent : Color.meterPrimary)
                     .padding(.horizontal, 9)
                     .frame(height: 30.5)
                     .background(
-                        isSelected ? theme.accentSoft
+                        isSelected ? brand.accentSoft
                             : hoveredRange == count ? Color.meterControl : .clear,
                         in: RoundedRectangle(cornerRadius: 6, style: .continuous)
                     )

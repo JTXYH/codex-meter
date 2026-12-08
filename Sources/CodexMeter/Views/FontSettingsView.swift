@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct FontSettingsView: View {
-    @Environment(\.meterTheme) private var theme
+    @Environment(\.meterBrand) private var brand
     @EnvironmentObject private var settings: AppSettings
     @State private var activeSection: DashboardSection?
 
@@ -42,17 +42,12 @@ struct FontSettingsView: View {
             Text(text(.preview)).font(.system(size: 10)).tracking(0.5)
                 .foregroundStyle(Color.meterTertiary).padding(.top, 4)
             if activeSection == .pacificClock {
-                PacificClockCard(fixedDate: Date(timeIntervalSince1970: 1_793_197_928))
-                    .meterTypography(for: .pacificClock)
-                    .environment(\.meterCardHasBottomBorder, false)
-                    .frame(width: 350)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.meterBorder, lineWidth: 1))
+                PacificClockPopover(fixedDate: Date(timeIntervalSince1970: 1_793_197_928))
                     .accessibilityIdentifier("font-preview")
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 8) {
-                        Circle().fill(theme.accent).frame(width: 6, height: 6)
+                        Circle().fill(brand.accent).frame(width: 6, height: 6)
                         Text(copy(activeSection == .quota ? "currentQuota" : "yesterdayUsage"))
                             .font(.system(size: sizes.title, weight: .semibold)).frame(minHeight: sizes.title * 1.5)
                     }
