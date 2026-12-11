@@ -76,6 +76,15 @@ extension Color {
     static let meterBorder = adaptiveMeterColor(light: 0x0f172a, dark: 0xffffff, lightAlpha: 0.08, darkAlpha: 0.085)
     static let meterBorderStrong = adaptiveMeterColor(light: 0x0f172a, dark: 0xffffff, lightAlpha: 0.14, darkAlpha: 0.17)
     static let meterTrack = adaptiveMeterColor(light: 0xe7ecf4, dark: 0xffffff, darkAlpha: 0.09)
+    static let menuBarTrack = adaptiveMeterColor(light: 0x0f172a, dark: 0xffffff, lightAlpha: 0.13, darkAlpha: 0.22)
+    static let menuBarTrackBorder = adaptiveMeterColor(light: 0x0f172a, dark: 0xffffff, lightAlpha: 0.12, darkAlpha: 0.22)
+    static let amberAccent = adaptiveMeterColor(light: 0xd97706, dark: 0xfbbf24)
+    static let amberText = adaptiveMeterColor(light: 0xb45309, dark: 0xfcd34d)
+    static let amberSoft = adaptiveMeterColor(light: 0xfef3c7, dark: 0xfbbf24, darkAlpha: 0.16)
+    static let amberRing = adaptiveMeterColor(light: 0xd97706, dark: 0xfbbf24, lightAlpha: 0.42, darkAlpha: 0.44)
+    static let amberWash = adaptiveMeterColor(light: 0xf59e0b, dark: 0xfbbf24, lightAlpha: 0.15, darkAlpha: 0.15)
+    static let amberStripBackground = adaptiveMeterColor(light: 0xfffbeb, dark: 0xfbbf24, darkAlpha: 0.10)
+    static let amberStripBorder = adaptiveMeterColor(light: 0xd97706, dark: 0xfbbf24, lightAlpha: 0.22, darkAlpha: 0.24)
     static let meterDanger = adaptiveMeterColor(light: 0xe11d48, dark: 0xfb7185)
     static let meterDangerSoft = adaptiveMeterColor(light: 0xffe8ee, dark: 0xfb7185, darkAlpha: 0.16)
     static let meterSuccess = adaptiveMeterColor(light: 0x16a34a, dark: 0x4ade80)
@@ -179,6 +188,8 @@ struct CodexIconView: View {
 struct PanelCard<Content: View>: View {
     @Environment(\.meterBrand) private var brand
     var hero = false
+    var heroWash: Color?
+    var heroRing: Color?
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -191,21 +202,21 @@ struct PanelCard<Content: View>: View {
                 shape.fill(Color.meterCard)
                     .overlay {
                         if hero {
-                            RadialGradient(colors: [brand.wash, .clear], center: .topTrailing, startRadius: 0, endRadius: 195)
+                            RadialGradient(colors: [heroWash ?? brand.wash, .clear], center: .topTrailing, startRadius: 0, endRadius: 195)
                                 .clipShape(shape)
                         }
                     }
                     .shadow(color: .black.opacity(0.06), radius: 5, y: 2)
             }
             .overlay {
-                shape.strokeBorder(hero ? brand.ring : Color.meterBorder, lineWidth: 1)
+                shape.strokeBorder(hero ? (heroRing ?? brand.ring) : Color.meterBorder, lineWidth: 1)
                     .allowsHitTesting(false)
             }
     }
 }
 
 struct PanelBadge: View {
-    enum Tone { case neutral, brand, ok, warning }
+    enum Tone { case neutral, brand, ok, warning, amber }
     @Environment(\.meterBrand) private var brand
     let text: String
     var tone: Tone = .neutral
@@ -215,9 +226,15 @@ struct PanelBadge: View {
         case .neutral: (.meterSecondary, .meterControl)
         case .brand: (brand.accent, brand.accentSoft)
         case .ok: (.meterSuccess, .meterSuccessSoft)
+        case .amber: (.amberText, .amberSoft)
         case .warning: (.meterDanger, .meterDangerSoft)
         }
-        Text(text).meterText(.detail, size: 9.5, weight: .semibold)
+        HStack(spacing: 4) {
+            if tone == .amber {
+                Circle().fill(Color.amberAccent).frame(width: 5, height: 5).accessibilityHidden(true)
+            }
+            Text(text).meterText(.detail, size: 9.5, weight: .semibold)
+        }
             .foregroundStyle(colors.foreground)
             .padding(.horizontal, 6).padding(.vertical, 2)
             .background(colors.background, in: RoundedRectangle(cornerRadius: 5.5))

@@ -7,22 +7,36 @@ struct CodexQuotaCard: View {
     var body: some View {
         let snapshot = store.snapshot
         let language = settings.language
-        PanelCard(hero: true) {
+        let presentation = CodexQuotaPresentation(snapshot: snapshot)
+        let active = presentation?.active
+        PanelCard(hero: true, heroWash: active == nil ? nil : .amberWash, heroRing: active == nil ? nil : .amberRing) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 7) {
                     Text(AgentL10n.text(.codexQuota, language)).meterText(.title, size: 13, weight: .semibold)
                     if let plan = snapshot?.account?.displayPlan {
-                        PanelBadge(text: plan.uppercased(), tone: .brand)
+                        PanelBadge(text: plan.uppercased(), tone: active == nil ? .brand : .neutral)
+                    }
+                    if active != nil {
+                        PanelBadge(text: RedesignL10n.text(.creditBadge, language: language), tone: .amber)
                     }
                     Spacer(minLength: 0)
-                    if let window = snapshot?.quotaCardPrimaryWindow {
+                    if let active {
+                        Text(MeterFormatters.quotaTitle(for: active.limitingWindow, language: language) + " 0%")
+                            .meterText(.detail, size: 10.5).foregroundStyle(Color.amberText)
+                    } else if let window = snapshot?.quotaCardPrimaryWindow {
                         Text(MeterFormatters.quotaTitle(for: window, language: language))
                             .meterText(.detail, size: 10.5).foregroundStyle(Color.meterSecondary)
                     }
                 }
-                if let window = snapshot?.quotaCardPrimaryWindow {
+                .lineLimit(1).minimumScaleFactor(0.65)
+                if let active {
+                    activeBalance(active)
+                } else if let window = snapshot?.quotaCardPrimaryWindow {
                     windowBody(window)
                     if let weekly = snapshot?.quotaCardSecondaryWindow { weeklyStrip(weekly) }
+                    if case .reserve(let balance) = presentation {
+                        reserveStrip(balance)
+                    }
                 } else {
                     unavailable
                 }
@@ -30,6 +44,74 @@ struct CodexQuotaCard: View {
         }
         .meterTypography(for: .quota)
         .accessibilityIdentifier("codex-quota-card")
+    }
+
+    private func activeBalance(_ active: CodexQuotaPresentation.ActiveCredits) -> some View {
+        let language = settings.language
+        let amount = MeterFormatters.credits(active.balance, language: language)
+        let status = RedesignL10n.text(.usingCredits, language: language)
+        let reset = RedesignL10n.reset(active.resetsAt, language: language)
+        let exhausted = active.bothExhausted
+            ? RedesignL10n.text(.subscriptionExhausted, language: language)
+            : RedesignL10n.exhaustedWindow(active.limitingWindow, language: language)
+
+        return VStack(spacing: 10) {
+            HStack(alignment: .bottom, spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    if case .amount = active.balance {
+                        Text("$").meterText(.value, size: 18, weight: .semibold).foregroundStyle(Color.amberAccent)
+                        Text(amount.dropFirst()).meterText(.value, size: 35, weight: .bold).tracking(-1.2)
+                    } else {
+                        Text(amount).meterText(.value, size: 30, weight: .bold)
+                    }
+                }.foregroundStyle(Color.amberText)
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text(status).meterText(.title, size: 12, weight: .semibold)
+                    Text(reset).meterText(.detail, size: 10.5).foregroundStyle(Color.meterSecondary)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(status)
+            .accessibilityValue([amount, exhausted, reset].joined(separator: ", "))
+
+            HStack(spacing: 5) {
+                Circle().fill(Color.amberAccent).frame(width: 6, height: 6).accessibilityHidden(true)
+                Text(exhausted).meterText(.detail, size: 11, weight: .semibold)
+                Spacer(minLength: 0)
+                if let weekly = active.remainingWeekly {
+                    Text(RedesignL10n.text(.weeklyRemaining, language: language) + " " + panelPercent(weekly.remainingPercent))
+                        .meterText(.detail, size: 11, weight: .semibold)
+                    Text(RedesignL10n.reset(weekly.resetsAt, language: language, includeTime: false))
+                        .meterText(.detail, size: 10)
+                        .help(RedesignL10n.reset(weekly.resetsAt, language: language))
+                } else {
+                    Text(RedesignL10n.text(.resumeSubscription, language: language)).meterText(.detail, size: 10.5)
+                }
+            }
+            .foregroundStyle(Color.amberText)
+            .padding(.vertical, 8).padding(.horizontal, 11)
+            .background(Color.amberStripBackground, in: RoundedRectangle(cornerRadius: 10))
+            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.amberStripBorder, lineWidth: 1) }
+            .accessibilityElement(children: .combine)
+        }
+        .lineLimit(1).minimumScaleFactor(0.6)
+    }
+
+    private func reserveStrip(_ balance: CreditBalance) -> some View {
+        let label = RedesignL10n.text(.reserveCredits, language: settings.language)
+        let amount = MeterFormatters.credits(balance, language: settings.language)
+        return HStack(spacing: 7) {
+            Text(label).meterText(.detail, size: 11).foregroundStyle(Color.meterSecondary)
+            Spacer(minLength: 0)
+            Text(amount).meterText(.value, size: 12, weight: .bold, monospaced: true)
+        }
+        .lineLimit(1).minimumScaleFactor(0.65)
+        .padding(.vertical, 5).padding(.horizontal, 11)
+        .background(Color.meterControl, in: RoundedRectangle(cornerRadius: 10))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(amount)
     }
 
     private func windowBody(_ window: RateLimitWindow) -> some View {
