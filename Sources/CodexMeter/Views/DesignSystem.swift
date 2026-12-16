@@ -53,6 +53,20 @@ extension View {
     func meterTypography(for section: DashboardSection? = nil) -> some View {
         modifier(MeterTypographyScope(section: section))
     }
+
+    // Content navigation is distinct from choosing a value like app appearance.
+    @ViewBuilder
+    func meterTabPicker() -> some View {
+#if compiler(>=6.4)
+        if #available(macOS 27, *) {
+            self.pickerStyle(.tabs)
+        } else {
+            self.pickerStyle(.segmented)
+        }
+#else
+        self.pickerStyle(.segmented)
+#endif
+    }
 }
 
 func adaptiveMeterColor(light: UInt32, dark: UInt32, lightAlpha: CGFloat = 1, darkAlpha: CGFloat = 1) -> Color {
@@ -66,16 +80,15 @@ func adaptiveMeterColor(light: UInt32, dark: UInt32, lightAlpha: CGFloat = 1, da
 }
 
 extension Color {
-    static let meterPanel = adaptiveMeterColor(light: 0xf6f8fc, dark: 0x171922)
-    static let meterCard = adaptiveMeterColor(light: 0xffffff, dark: 0x212430)
-    static let meterControl = adaptiveMeterColor(light: 0xf4f6fb, dark: 0x292d3b)
-    static let meterHover = adaptiveMeterColor(light: 0xedf1f8, dark: 0x303546)
-    static let meterPrimary = adaptiveMeterColor(light: 0x0f172a, dark: 0xf3f5fa)
-    static let meterSecondary = adaptiveMeterColor(light: 0x526077, dark: 0xa2abc0)
-    static let meterTertiary = adaptiveMeterColor(light: 0x8c98ad, dark: 0x6e7890)
-    static let meterBorder = adaptiveMeterColor(light: 0x0f172a, dark: 0xffffff, lightAlpha: 0.08, darkAlpha: 0.085)
-    static let meterBorderStrong = adaptiveMeterColor(light: 0x0f172a, dark: 0xffffff, lightAlpha: 0.14, darkAlpha: 0.17)
-    static let meterTrack = adaptiveMeterColor(light: 0xe7ecf4, dark: 0xffffff, darkAlpha: 0.09)
+    static let meterPanel = Color(nsColor: .windowBackgroundColor)
+    static let meterCard = Color(nsColor: .controlBackgroundColor)
+    static let meterControl = Color.primary.opacity(0.055)
+    static let meterHover = Color.primary.opacity(0.08)
+    static let meterPrimary = Color(nsColor: .labelColor)
+    static let meterSecondary = Color(nsColor: .secondaryLabelColor)
+    static let meterTertiary = Color(nsColor: .tertiaryLabelColor)
+    static let meterBorder = Color(nsColor: .separatorColor)
+    static let meterTrack = Color.primary.opacity(0.10)
     static let menuBarTrack = adaptiveMeterColor(light: 0x0f172a, dark: 0xffffff, lightAlpha: 0.13, darkAlpha: 0.22)
     static let menuBarTrackBorder = adaptiveMeterColor(light: 0x0f172a, dark: 0xffffff, lightAlpha: 0.12, darkAlpha: 0.22)
     static let amberAccent = adaptiveMeterColor(light: 0xd97706, dark: 0xfbbf24)
@@ -94,8 +107,8 @@ extension Color {
 extension AgentKind {
     var accent: Color {
         switch self {
-        case .codex: adaptiveMeterColor(light: 0x059669, dark: 0x34d399)
-        case .antigravity: adaptiveMeterColor(light: 0x3b66f5, dark: 0x7c9aff)
+        case .codex: adaptiveMeterColor(light: 0x007c56, dark: 0x45dcaa)
+        case .antigravity: adaptiveMeterColor(light: 0x315bda, dark: 0x94adff)
         }
     }
 
@@ -187,17 +200,42 @@ struct CodexIconView: View {
 
 struct PanelCard<Content: View>: View {
     @Environment(\.meterBrand) private var brand
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    var glass = false
     var hero = false
     var heroWash: Color?
     var heroRing: Color?
     @ViewBuilder var content: Content
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 15)
+#if compiler(>=6.2)
+        if #available(macOS 26, *), glass, !reduceTransparency, contrast != .increased {
+            let tint = hero ? (heroWash ?? brand.wash) : nil
+            paddedContent
+                .background(Color.white.opacity(scheme == .light ? 0.3 : 0), in: shape)
+                .glassEffect(.regular.tint(tint), in: shape)
+        } else {
+            solidCard
+        }
+#else
+        solidCard
+#endif
+    }
+
+    private let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+
+    private var paddedContent: some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 15).padding(.vertical, 14)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var solidCard: some View {
+        let border = hero ? (heroRing ?? brand.ring) : Color.meterBorder
+        return paddedContent
             .background {
                 shape.fill(Color.meterCard)
                     .overlay {
@@ -206,10 +244,11 @@ struct PanelCard<Content: View>: View {
                                 .clipShape(shape)
                         }
                     }
-                    .shadow(color: .black.opacity(0.06), radius: 5, y: 2)
+                    .shadow(color: .black.opacity(0.035), radius: 2, y: 1)
             }
             .overlay {
-                shape.strokeBorder(hero ? (heroRing ?? brand.ring) : Color.meterBorder, lineWidth: 1)
+                shape.strokeBorder(contrast == .increased ? Color.meterSecondary : border,
+                                   lineWidth: hero || contrast == .increased ? 1 : 0.5)
                     .allowsHitTesting(false)
             }
     }
@@ -269,9 +308,21 @@ struct PanelBar: View {
 
 struct PanelPressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+#if compiler(>=6.2.3)
+    @Environment(\.accessibilityShowBorders) private var showBorders
+#else
+    @Environment(\.accessibilityShowButtonShapes) private var showBorders
+#endif
+    var radius: CGFloat = 8
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .overlay {
+                if showBorders {
+                    RoundedRectangle(cornerRadius: radius)
+                        .strokeBorder(Color.meterSecondary).allowsHitTesting(false)
+                }
+            }
             .opacity(configuration.isPressed ? 0.82 : 1)
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)

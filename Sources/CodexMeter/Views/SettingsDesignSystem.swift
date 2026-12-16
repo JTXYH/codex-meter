@@ -4,15 +4,10 @@ import SwiftUI
 enum SettingsPalette {
     static let danger = Color.meterDanger
     static let success = Color.meterSuccess
-    static let primaryButtonText = adaptiveMeterColor(light: 0xffffff, dark: 0x171922)
-
-    static func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {
-        adaptiveMeterColor(light: light, dark: dark)
-    }
 }
 
 struct SettingsCard<Content: View>: View {
-    var radius: CGFloat = 14
+    var radius: CGFloat = 12
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -21,23 +16,23 @@ struct SettingsCard<Content: View>: View {
             .frame(maxWidth: .infinity)
             .background(Color.meterCard, in: RoundedRectangle(cornerRadius: radius))
             .clipShape(RoundedRectangle(cornerRadius: radius))
-            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(Color.meterBorder, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(Color.meterBorder, lineWidth: 0.5))
     }
 }
 
 struct SettingsDivider: View {
-    var body: some View { Rectangle().fill(Color.meterBorder).frame(height: 1) }
+    var body: some View { Divider().padding(.horizontal, 16) }
 }
 
 struct SettingsRow<Control: View>: View {
     let title: String
-    let detail: String
+    var detail = ""
     @ViewBuilder var control: Control
 
     var body: some View {
         HStack(spacing: 15) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 13, weight: .semibold)).frame(minHeight: 19.5)
+                Text(title).font(.body)
                 if !detail.isEmpty {
                     Text(detail).font(.system(size: 11))
                         .foregroundStyle(Color.meterSecondary)
@@ -47,181 +42,39 @@ struct SettingsRow<Control: View>: View {
             Spacer(minLength: 0)
             control
         }
-        .padding(.horizontal, 18).padding(.vertical, detail.isEmpty ? 13 : 18)
-        .frame(minHeight: detail.isEmpty ? 53 : 82)
-    }
-}
-
-struct SettingsButtonStyle: ButtonStyle {
-    @Environment(\.meterBrand) private var brand
-    enum Kind { case normal, primary, danger, link }
-    var kind: Kind = .normal
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 11, weight: kind == .primary ? .semibold : .regular))
-            .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
-            .foregroundStyle(foreground)
-            .padding(.horizontal, kind == .link ? 0 : 14)
-            .padding(.vertical, kind == .link ? 0 : 7)
-            .frame(minHeight: kind == .link ? 0 : 32.5)
-            .background(background, in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(border, lineWidth: 1))
-            .opacity(isEnabled ? configuration.isPressed ? 0.75 : 1 : 0.4)
-            .contentShape(Rectangle())
-    }
-
-    private var foreground: Color {
-        switch kind {
-        case .normal: .meterPrimary
-        case .primary: SettingsPalette.primaryButtonText
-        case .danger: SettingsPalette.danger
-        case .link: brand.accent
-        }
-    }
-    private var background: Color {
-        switch kind {
-        case .normal: .meterCard
-        case .primary: brand.accent
-        case .danger: SettingsPalette.danger.opacity(0.07)
-        case .link: .clear
-        }
-    }
-    private var border: Color {
-        switch kind {
-        case .normal: .meterBorder
-        case .primary: brand.accent
-        case .danger: SettingsPalette.danger.opacity(0.2)
-        case .link: .clear
-        }
+        .padding(.horizontal, 16).padding(.vertical, 11)
+        .frame(minHeight: 48)
     }
 }
 
 struct SettingsSelect<Value: Hashable>: View {
-    @Environment(\.meterBrand) private var brand
     let title: String
     @Binding var selection: Value
     let options: [Value]
-    var width: CGFloat? = 175
-    var size: CGFloat = 11
     var optionTitle: (Value) -> String
-    @State private var isPresented = false
-    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        Button { isPresented.toggle() } label: {
-            HStack(spacing: 4) {
-                Text(optionTitle(selection)).lineLimit(1).layoutPriority(1)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.down").font(.system(size: 9)).fixedSize()
+        Picker(title, selection: $selection) {
+            ForEach(options, id: \.self) { item in
+                Text(optionTitle(item)).tag(item)
             }
-            .font(.system(size: size)).foregroundStyle(Color.meterPrimary)
-            .padding(.horizontal, 9)
-            .frame(width: width, height: size == 10 ? 29 : 32)
-            .background(Color.meterCard, in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.meterBorder, lineWidth: 1))
-            .opacity(isEnabled ? 1 : 0.48)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .accessibilityValue(optionTitle(selection))
-        .popover(isPresented: $isPresented, arrowEdge: .bottom) {
-            VStack(spacing: 3) {
-                ForEach(options, id: \.self) { item in
-                    Button { selection = item; isPresented = false } label: {
-                        HStack(spacing: 10) {
-                            Text(optionTitle(item)).font(.system(size: 11))
-                            Spacer(minLength: 4)
-                            Image(systemName: "checkmark").font(.system(size: 10))
-                                .foregroundStyle(brand.accent).opacity(item == selection ? 1 : 0)
-                        }
-                        .padding(.horizontal, 10).frame(minHeight: 30).contentShape(Rectangle())
-                        .background(item == selection ? brand.accentSoft : Color.clear,
-                                    in: RoundedRectangle(cornerRadius: 6))
-                    }.buttonStyle(.plain)
-                }
-            }.padding(7).frame(minWidth: max(160, width ?? 175)).background(Color.meterCard)
-        }
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .fixedSize()
     }
 }
 
 struct SettingsSlider: View {
-    @Environment(\.meterBrand) private var brand
     @Binding var value: Double
     let range: ClosedRange<Double>
     var step: Double = 1
     let label: String
-    @Environment(\.isEnabled) private var isEnabled
-
-    private var fraction: Double { min(1, max(0, (value - range.lowerBound) / (range.upperBound - range.lowerBound))) }
-    private func adjust(_ delta: Double) { value = min(range.upperBound, max(range.lowerBound, value + delta)) }
 
     var body: some View {
-        GeometryReader { proxy in
-            let span = max(1, proxy.size.width - 14)
-            ZStack(alignment: .leading) {
-                Capsule().fill(SettingsPalette.adaptive(0xF5F5F5, 0x39393F))
-                    .overlay(Capsule().strokeBorder(SettingsPalette.adaptive(0xC6C6C6, 0x6B6B76), lineWidth: 1))
-                    .frame(height: 8)
-                Capsule().fill(brand.accent).frame(width: 7 + span * fraction, height: 8)
-                Circle().fill(brand.accent).frame(width: 14, height: 14).offset(x: span * fraction)
-            }
-            .frame(height: 18).contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0).onChanged { event in
-                guard isEnabled else { return }
-                let ratio = min(1, max(0, (event.location.x - 7) / span))
-                let proposed = range.lowerBound + ratio * (range.upperBound - range.lowerBound)
-                value = min(range.upperBound, max(range.lowerBound, (proposed / step).rounded() * step))
-            })
-        }
-        .frame(height: 18)
-        .offset(x: 2)
-        .focusable(isEnabled)
-        .focusEffectDisabled()
-        .onMoveCommand { direction in
-            switch direction {
-            case .left, .down: adjust(-step)
-            case .right, .up: adjust(step)
-            default: break
-            }
-        }
-        .accessibilityElement()
-        .accessibilityLabel(label)
-        .accessibilityValue(value.formatted(.number.precision(.fractionLength(0...1))))
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: adjust(step)
-            case .decrement: adjust(-step)
-            @unknown default: break
-            }
-        }
-        .opacity(isEnabled ? 1 : 0.4)
-    }
-}
-
-struct SettingsSwitchStyle: ToggleStyle {
-    @Environment(\.meterBrand) private var brand
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    func makeBody(configuration: Configuration) -> some View {
-        Button { configuration.isOn.toggle() } label: {
-            Capsule().fill(configuration.isOn ? brand.accent : Color.meterBorder)
-                .frame(width: 31, height: 19)
-                .overlay(alignment: configuration.isOn ? .trailing : .leading) {
-                    Circle().fill(.white).frame(width: 15, height: 15)
-                        .shadow(color: .black.opacity(0.12), radius: 1, y: 1).padding(2)
-                }
-        }
-        .buttonStyle(.plain)
-        .accessibilityRepresentation {
-            Toggle(isOn: Binding(get: { configuration.isOn }, set: { configuration.isOn = $0 })) {
-                configuration.label
-            }
-            .toggleStyle(.switch)
-        }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: configuration.isOn)
+        Slider(value: $value, in: range, step: step) { Text(label) }
+            .labelsHidden()
+            .accessibilityValue(value.formatted(.number.precision(.fractionLength(0...1))))
     }
 }
 
@@ -247,11 +100,8 @@ struct SettingsNumberField: View {
 
     var body: some View {
         TextField(title, value: $value, format: .number.grouping(.never))
-            .textFieldStyle(.plain)
-            .font(.system(size: 11)).monospacedDigit().multilineTextAlignment(.trailing)
-            .padding(.horizontal, 9).frame(width: width, height: 32)
-            .background(Color.meterCard, in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.meterBorder, lineWidth: 1))
+            .monospacedDigit().multilineTextAlignment(.trailing)
+            .frame(width: width)
             .onSubmit { value = min(range.upperBound, max(range.lowerBound, value)) }
             .onChange(of: value) { _, newValue in
                 value = min(range.upperBound, max(range.lowerBound, newValue))
@@ -259,7 +109,8 @@ struct SettingsNumberField: View {
     }
 }
 
-struct SettingsCleanupRequest {
+struct SettingsCleanupRequest: Identifiable {
+    let id = UUID()
     let detail: String
     let perform: () -> Void
 }
@@ -272,9 +123,9 @@ struct SettingsCleanupDialog: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("−").font(.system(size: 24)).foregroundStyle(SettingsPalette.danger)
-                .frame(width: 34, height: 34).background(SettingsPalette.danger.opacity(0.1), in: Circle())
-                .padding(.bottom, 17)
+            Image(systemName: "trash")
+                .font(.title2).foregroundStyle(SettingsPalette.danger)
+                .padding(.bottom, 14)
             Text(text("cleanupConfirmTitle")).font(.system(size: 17, weight: .semibold)).tracking(-0.3).frame(minHeight: 25.5)
             Text(request.detail).font(.system(size: 11)).foregroundStyle(Color.meterSecondary)
                 .lineSpacing(3).frame(minHeight: 18.15).padding(.top, 8).padding(.bottom, 17)
@@ -283,18 +134,15 @@ struct SettingsCleanupDialog: View {
                 .frame(minHeight: 18.7).frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 11).padding(.horizontal, 13).padding(1)
                 .background(Color.meterPanel, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.meterBorder, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.meterBorder, lineWidth: 0.5))
             HStack(spacing: 8) {
                 Spacer()
                 Button(StorageL10n.text(.cancel, language: settings.language), action: dismiss)
-                    .buttonStyle(SettingsButtonStyle()).keyboardShortcut(.cancelAction)
-                Button(text("cleanupConfirm")) { dismiss(); request.perform() }
-                    .buttonStyle(SettingsButtonStyle(kind: .danger))
+                    .buttonStyle(.bordered).keyboardShortcut(.cancelAction)
+                Button(text("cleanupConfirm"), role: .destructive) { dismiss(); request.perform() }
+                    .buttonStyle(.bordered).tint(SettingsPalette.danger)
             }.padding(.top, 24)
         }
-        .padding(24).padding(1).frame(width: 360)
-        .background(Color.meterCard, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.meterBorder, lineWidth: 1))
-        .shadow(color: .black.opacity(0.2), radius: 30, y: 15)
+        .padding(24).frame(width: 380)
     }
 }

@@ -8,7 +8,7 @@
 
 AgentMeter 由 Codex Meter 升級演進而來，是獨立開源專案，與 OpenAI 及 Google 均無隸屬關係。
 
-[下載最新版本](https://github.com/JTXYH/codex-meter/releases/latest) · [所有版本](https://github.com/JTXYH/codex-meter/releases) · [回報問題](https://github.com/JTXYH/codex-meter/issues)
+[下載最新版本](https://github.com/JTXYH/codex-meter/releases/latest) · [v2.2.0 更新說明](docs/releases/v2.2.0.md) · [所有版本](https://github.com/JTXYH/codex-meter/releases) · [回報問題](https://github.com/JTXYH/codex-meter/issues)
 
 ## 畫面
 
@@ -16,14 +16,14 @@ AgentMeter 由 Codex Meter 升級演進而來，是獨立開源專案，與 Open
 
 | Codex 面板 | Antigravity 面板 |
 | --- | --- |
-| ![Codex 面板](docs/images/panel-codex.png) | ![Antigravity 面板](docs/images/panel-antigravity.png) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-codex-dark.png"><img src="docs/images/panel-codex.png" alt="Codex 面板"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-antigravity-dark.png"><img src="docs/images/panel-antigravity.png" alt="Antigravity 面板"></picture> |
 
-![統一設定中心](docs/images/settings.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png"><img src="docs/images/settings.png" alt="統一設定中心"></picture>
 
 ## 功能
 
-- **多 Agent 面板與選單列**：頂部 Agent Dock 一鍵切換 **Codex**（翡翠綠）與 **Antigravity**（鈷藍），面板光澤、進度條與設定中心皆隨目前 Agent 自動適配，支援自動、淺色與深色外觀。選單列使用橫向進度膠囊與剩餘百分比，可設定顯示「僅 Codex」「僅 Antigravity」或「Codex + AGY（優先 Gemini）」，支援 12–22 pt 大小調整，餘量低於 30% 或讀取失敗時以紅色提示。
-- **Codex 目前額度與重設時間**：優先顯示 5 小時視窗剩餘額度與重設時間，僅有每週額度時自動切換；面板同時顯示本週剩餘進度，並可自訂可繼續使用、額度即將用盡、等待恢復等狀態文字。有可用的 Credits 時，卡片會列出備用餘額。5 小時或每週額度用盡後，卡片會醒目顯示餘額及訂閱額度的恢復時間。
+- **多 Agent 面板與選單列** — 點選頂端的 **Codex** 或 **Antigravity** 切換面板，將游標移到名稱上可預覽剩餘額度。面板自動避開 Dock，支援跟隨系統、淺色與深色外觀。選單列可顯示一個或兩個 Agent 的進度條與剩餘百分比，Antigravity 優先顯示 Gemini。圖示大小可調為 12–22 pt。紅色填滿表示餘量低於 30%，紅色外框表示讀取失敗。
+- **Codex 目前額度與重設時間** — 優先顯示 5 小時剩餘額度與重設時間，下方列出本週剩餘百分比。只有每週額度時，主要數字會顯示本週剩餘。可自訂可用、餘量不足與等待恢復的提示。有可用的 Credits 時，卡片會列出備用餘額。任一額度用盡後，卡片會醒目顯示餘額及訂閱額度的恢復時間。
 - **Codex 今日明細**：每 5 秒增量讀取本機當天的 Token 計數，顯示輸入、輸出、快取輸入及可折疊的「今日模型明細」。「今日消耗」從 Mac 本地零點起依帳號記錄，點開可查看使用充值卡前後各消耗多少。
 - **Codex 額度資產、帳號歷史與活躍度**：「額度資產」合併顯示 Credits 餘額與唯讀充值卡（官方可用數量與每張到期時間）；「帳號歷史」依日、週、月、年查看跨裝置與雲端任務 Token 總量、使用模型、Fast 標記與 `credits` 權重比例；「帳號活動」整合昨日／近 7 天／本月概覽、120 天熱圖、連續使用天數、累計 Token、單日峰值與最長單次任務。
 - **Antigravity 額度與今日消耗**：呼叫本機 `agy` 讀取 **Gemini**（5 小時與本週雙卡片）及 **Claude & GPT**（3P 精簡狀態列）餘量與重設時間。「今日額度消耗」自本地午夜起追蹤，並**依週期平滑**處理同週期內的動態回升與週期重設，點選各池列即可展開查看每個視窗的週期明細。
@@ -43,8 +43,8 @@ AgentMeter 由 Codex Meter 升級演進而來，是獨立開源專案，與 Open
 安裝與操作步驟：
 
 1. 從 [GitHub Releases](https://github.com/JTXYH/codex-meter/releases/latest) 下載 ZIP，解壓縮後將 `CodexMeter.app`（App 顯示名稱為 **AgentMeter**）拖入「應用程式」。
-2. 啟動 App，點選選單列的進度膠囊開啟面板，透過頂部 Agent Dock 在 Codex 與 Antigravity 之間切換。
-3. 右上角按鈕一鍵重新整理所有已啟用的 Agent；`PT` 膠囊查看太平洋時間與本地時間；左下角齒輪開啟設定；右下角電源按鈕結束 App。
+2. 啟動 App，點選選單列的進度條開啟面板。點選頂端的名稱即可在 Codex 與 Antigravity 之間切換。
+3. 點選右上角的重新整理按鈕更新所有已啟用的 Agent，點選 `PT` 對照太平洋時間與本地時間。左下角的齒輪可開啟設定，右下角的電源按鈕可結束 App。
 4. 在設定中選擇手動啟動、登入後啟動或跟隨 Codex 啟停。後兩種方式不能同時開啟；跟隨啟停需要封裝後的 App，並可能需要在 macOS「登入項目與延伸功能」允許背景輔助程式。
 
 建置腳本預設採用 ad-hoc 簽章，不代表經過 Apple 公證。若 macOS 阻止首次開啟，請先確認下載來源與 Release 的 SHA-256 校驗檔，再透過「系統設定 → 隱私權與安全性」中的「強制打開」處理。
@@ -66,7 +66,7 @@ AgentMeter 由 Codex Meter 升級演進而來，是獨立開源專案，與 Open
 
 Codex 的今日與歷史 Token 統計統一使用 **UTC 日期邊界**，避免本地「今天」與介面「昨天」重複計入，每週以 UTC 週一至週日計算；歷史中的今日資料完全以介面回應為準，不加入本機即時計數。Codex 與 Antigravity 的「今日消耗」、Antigravity 的 120 天步數熱圖皆採用 Mac **本地日曆與午夜**；額度重設與卡片到期時間則依 Mac 目前時區顯示。
 
-API Key 或 Amazon Bedrock 登入可能無法提供 ChatGPT 帳號額度、模型歷史或充值卡資訊；介面也可能延遲或缺少欄位。重新整理失敗時保留上次成功資料，首次失敗則提供重試入口。
+透過 API Key 或 Amazon Bedrock 登入時，部分 ChatGPT 帳號資料可能無法取得。只要 Codex 傳回可用額度，選單列和面板就會更新餘量。面板底部會提示帳號資訊或歷史紀錄是否缺漏。歷史查詢失敗時，只有確認為同一帳號及工作區，才會保留上次的歷史紀錄。讀取額度失敗時會保留上次的讀數，首次讀取失敗可點選重試。
 
 ## 本機資料與隱私
 

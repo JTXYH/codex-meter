@@ -40,8 +40,8 @@ struct CodexAppServerClientTests {
         IFS= read -r request4
         IFS= read -r request5
         IFS= read -r request6
-        printf '%s\n' '{"id":1,"result":{"account":null}}'
         printf '%s\n' '{"id":2,"result":{"rateLimits":{"limitId":"codex","primary":{"usedPercent":25,"windowDurationMins":300,"resetsAt":1786604934}}}}'
+        printf '%s\n' '{"id":1,"result":{"account":null}}'
         printf '%s\n' '{"id":3,"result":{"summary":null}}'
         """#
         try script.write(to: executable, atomically: true, encoding: .utf8)
@@ -56,6 +56,33 @@ struct CodexAppServerClientTests {
                 timeout: 2
             ).fetchSnapshot()
             #expect(snapshot.primaryWindow?.remainingPercent == 75)
+            #expect(snapshot.failedReads.isEmpty)
+        }
+    }
+
+    @Test
+    func keepsReceivedQuotaAtDeadlineOrEOFButStillRequiresTheQuotaReply() {
+        let quota = Data(#"{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":61}}}}"#.utf8)
+        for closed in [false, true] {
+            let collector = AppServerResponseCollector(requiredIDs: [2], optionalIDs: [1, 3])
+            collector.appendOutput(quota + Data([0x0A]))
+            if closed { collector.markConnectionClosed() }
+            guard case let .responses(messages) = collector.wait(timeout: 0) else {
+                Issue.record("Lost the completed quota read")
+                continue
+            }
+            #expect(messages == [2: quota])
+        }
+
+        let missing = AppServerResponseCollector(requiredIDs: [2], optionalIDs: [1, 3])
+        missing.appendOutput(Data("{\"id\":1,\"result\":{}}\n{\"id\":3,\"result\":{}}\n".utf8))
+        guard case .timedOut = missing.wait(timeout: 0) else {
+            Issue.record("The quota reply is required")
+            return
+        }
+        #expect(throws: CodexMeterError.server("unavailable")) {
+            try CodexResponseParser.parse(accountData: nil, rateLimitsData: Data(
+                #"{"id":2,"error":{"message":"unavailable"}}"#.utf8), usageData: nil)
         }
     }
 

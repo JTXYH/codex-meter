@@ -30,19 +30,22 @@ final class SettingsWindowController {
             .environmentObject(UsageStore.shared)
             .environmentObject(UpdateController.shared)
 
+        let controller = NSHostingController(rootView: rootView)
+        controller.sizingOptions = [.minSize]
         let settingsWindow = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 820, height: 620),
-            styleMask: [.titled, .closable, .miniaturizable],
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
-        settingsWindow.title = L10n.appName
-        settingsWindow.contentView = NSHostingView(rootView: rootView)
+        settingsWindow.title = SettingsSection.general.title(language: AppSettings.shared.language)
+        settingsWindow.toolbarStyle = .unified
+        settingsWindow.contentViewController = controller
         settingsWindow.isReleasedWhenClosed = false
         settingsWindow.collectionBehavior = [.moveToActiveSpace]
-        settingsWindow.setFrameAutosaveName("CodexMeter.SettingsWindow")
         settingsWindow.setContentSize(NSSize(width: 820, height: 620))
         settingsWindow.center()
+        settingsWindow.setFrameAutosaveName("CodexMeter.SettingsWindow")
         window = settingsWindow
         return settingsWindow
     }

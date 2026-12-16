@@ -8,7 +8,7 @@
 
 AgentMeter는 Codex Meter에서 발전한 독립 오픈 소스 프로젝트이며 OpenAI 및 Google과 제휴하지 않았습니다.
 
-[최신 버전 다운로드](https://github.com/JTXYH/codex-meter/releases/latest) · [모든 릴리스](https://github.com/JTXYH/codex-meter/releases) · [문제 신고](https://github.com/JTXYH/codex-meter/issues)
+[최신 버전 다운로드](https://github.com/JTXYH/codex-meter/releases/latest) · [v2.2.0 변경 사항](docs/releases/v2.2.0.md) · [모든 릴리스](https://github.com/JTXYH/codex-meter/releases) · [문제 신고](https://github.com/JTXYH/codex-meter/issues)
 
 ## 화면
 
@@ -16,14 +16,14 @@ AgentMeter는 Codex Meter에서 발전한 독립 오픈 소스 프로젝트이�
 
 | Codex 패널 | Antigravity 패널 |
 | --- | --- |
-| ![Codex 패널](docs/images/panel-codex.png) | ![Antigravity 패널](docs/images/panel-antigravity.png) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-codex-dark.png"><img src="docs/images/panel-codex.png" alt="Codex 패널"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-antigravity-dark.png"><img src="docs/images/panel-antigravity.png" alt="Antigravity 패널"></picture> |
 
-![통합 설정 화면](docs/images/settings.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png"><img src="docs/images/settings.png" alt="통합 설정 화면"></picture>
 
 ## 기능
 
-- **멀티 Agent 패널과 메뉴 막대:** 상단 Agent Dock에서 **Codex**(에메랄드 그린)와 **Antigravity**(코발트 블루)를 바로 전환할 수 있습니다. 상단 배경 톤, 진행 막대, 설정 강조색이 선택한 Agent에 맞춰 바뀌며 시스템·라이트·다크 모드를 지원합니다. 메뉴 막대는 가로 진행 캡슐과 남은 백분율을 표시하며 ‘Codex만’, ‘Antigravity만’, ‘Codex + AGY (Gemini 우선)’ 중 선택할 수 있습니다. 아이콘 크기는 12–22 pt로 조절할 수 있고, 잔여량이 30% 미만이거나 오류가 발생하면 빨간색으로 강조됩니다.
-- **Codex 할당량과 초기화 시간:** 5시간 한도와 초기화 시간을 우선 표시하고 주간 한도만 있으면 자동으로 전환합니다. 주간 잔여 진행률도 함께 보여 주며, 사용 가능·한도 부족·초기화 대기 문구를 직접 설정할 수 있습니다. 사용 가능한 크레딧은 예비 잔액으로 표시합니다. 5시간 한도나 주간 한도를 모두 쓰고 크레딧이 남아 있으면 잔액과 구독 한도가 회복되는 시간을 강조해 보여 줍니다.
+- **멀티 Agent 패널과 메뉴 막대** — 상단의 **Codex** 또는 **Antigravity**를 클릭하면 패널이 바뀌고, 이름에 포인터를 올리면 잔여량이 표시됩니다. 패널은 Dock을 가리지 않도록 배치되며 시스템 설정, 라이트 모드, 다크 모드를 지원합니다. 메뉴 막대에는 한 Agent 또는 두 Agent의 잔여량을 막대와 백분율로 표시합니다. Antigravity는 Gemini를 우선 표시합니다. 아이콘 크기는 12~22pt로 조절할 수 있습니다. 잔여량이 30% 미만이면 막대가 빨간색으로 바뀌고, 조회에 실패하면 빨간색 테두리가 나타납니다.
+- **Codex 할당량과 초기화 시간** — 5시간 잔여량과 초기화 시간을 먼저 표시하고 아래에 주간 잔여 비율을 표시합니다. 주간 한도만 제공되면 주간 잔여량을 크게 표시합니다. 사용 가능, 잔여량 부족, 초기화 대기 문구를 직접 설정할 수 있습니다. 사용 가능한 크레딧이 있으면 예비 잔액을 표시하고 둘 중 한 한도를 소진하면 잔액과 구독 한도가 회복되는 시간을 강조합니다.
 - **Codex 오늘의 상세 정보:** 로컬 Token 카운터를 5초마다 증분으로 읽어 입력, 출력, 캐시 입력, 접고 펼칠 수 있는 ‘오늘의 모델’을 보여 줍니다. ‘오늘 사용량’은 Mac 현지 자정부터 계정별로 기록되며 백분율을 클릭하면 초기화 카드 사용 전후의 사용량을 확인할 수 있습니다.
 - **Codex 크레딧, 계정 기록, 활동:** ‘크레딧과 초기화 카드’에서 Credits 잔액(`1 Credit = US$0.04`)과 조회 전용 초기화 카드(사용 가능 수량 및 만료 시각)를 함께 보여 줍니다. ‘계정 기록’은 일·주·월·연간 크로스 디바이스 Token 합계, 모델명, Fast 표시, `credits` 가중치 비율을 제공합니다. ‘계정 활동’은 어제·최근 7일·이번 달 요약, 120일 히트맵, 연속 사용 일수, 누적 Token, 일일 최고치, 최장 단일 작업을 통합 표시합니다.
 - **Antigravity 할당량과 오늘 소비량:** 로컬 `agy`를 호출해 **Gemini**(5시간·주간 듀얼 카드)와 **Claude & GPT**(3P 요약 바)의 남은 한도와 초기화 시간을 표시합니다. ‘오늘 사용한 할당량’은 현지 자정부터 추적하며 **주기별 보정**으로 같은 주기 내 동적 반등과 주기 초기화를 처리합니다. 각 풀 행을 클릭하면 창별 주기 상세 내역을 펼칠 수 있습니다.
@@ -43,8 +43,8 @@ macOS 14 Sonoma 이상이 필요합니다. Universal 빌드는 Apple Silicon과 
 사용 방법:
 
 1. [GitHub Releases](https://github.com/JTXYH/codex-meter/releases/latest)에서 ZIP을 다운로드해 압축을 푼 뒤 `CodexMeter.app`(표시 이름: **AgentMeter**)을 응용 프로그램 폴더로 옮깁니다.
-2. 앱을 실행하고 메뉴 막대의 캡슐을 클릭해 패널을 연 뒤, 상단 Agent Dock에서 Codex와 Antigravity를 전환합니다.
-3. 오른쪽 위 버튼으로 활성화된 모든 Agent를 새로 고치고, `PT` 배지로 태평양·현지 시간을 확인하며, 왼쪽 아래 톱니바퀴로 설정을 열고 오른쪽 아래 전원 버튼으로 종료할 수 있습니다.
+2. 앱을 실행한 뒤 메뉴 막대의 아이콘을 클릭합니다. 패널 상단에서 이름을 클릭해 Codex와 Antigravity 사이를 전환합니다.
+3. 오른쪽 위 새로 고침 버튼으로 활성화된 모든 Agent를 업데이트합니다. `PT`를 클릭하면 태평양 시간과 현지 시간을 비교할 수 있습니다. 왼쪽 아래 톱니바퀴로 설정을 열고 오른쪽 아래 전원 버튼으로 앱을 종료합니다.
 4. 설정에서 수동 시작, 로그인 시 시작, Codex와 함께 시작·종료를 선택합니다. 마지막 두 방식은 동시에 켤 수 없으며, Codex 연동에는 패키징된 앱이 필요하고 macOS의 ‘로그인 항목 및 확장 프로그램’에서 백그라운드 도우미를 허용해야 할 수 있습니다.
 
 빌드 스크립트는 기본적으로 ad-hoc 서명을 사용하며 Apple 공증을 의미하지 않습니다. 처음 실행할 때 macOS가 차단하면 배포 출처와 Release의 SHA-256 체크섬을 확인한 뒤 ‘시스템 설정 → 개인정보 보호 및 보안’의 허용 옵션을 사용하세요.
@@ -66,7 +66,7 @@ macOS 14 Sonoma 이상이 필요합니다. Universal 빌드는 Apple Silicon과 
 
 Codex의 오늘과 과거 Token 통계는 **UTC 날짜 경계**(주간 통계는 UTC 월~일요일)를 사용해 로컬의 ‘오늘’과 계정의 ‘어제’가 겹치지 않도록 합니다. 과거 통계에 포함되는 오늘 값도 계정 응답만 사용하며 로컬 실시간 수치를 더하지 않습니다. Codex와 Antigravity의 ‘오늘 사용량’ 및 Antigravity 120일 단계 히트맵은 Mac의 **현지 달력과 자정**을 기준으로 하며, 초기화 및 카드 만료 시각은 Mac의 현재 시간대로 표시됩니다.
 
-API 키나 Amazon Bedrock으로 로그인하면 ChatGPT 계정 한도, 모델 기록, 초기화 카드를 제공받지 못할 수 있습니다. API 응답이 늦거나 일부 필드가 없을 수도 있습니다. 새로 고침에 실패하면 마지막 성공 데이터를 유지하고, 최초 로딩 실패 시 재시도를 안내합니다.
+API 키나 Amazon Bedrock으로 로그인하면 일부 ChatGPT 계정 데이터를 사용할 수 없습니다. Codex에서 잔여량을 받아오면 메뉴 막대와 패널에 표시하고 계정 정보나 기록을 불러오지 못한 경우 패널 하단에 알립니다. 기록 조회에 실패하면 계정과 워크스페이스가 모두 동일한 경우에만 이전 기록을 유지합니다. 잔여량 조회에 실패하면 마지막으로 확인한 값을 유지하며, 첫 조회에 실패한 경우 다시 시도할 수 있습니다.
 
 ## 로컬 저장과 개인정보
 

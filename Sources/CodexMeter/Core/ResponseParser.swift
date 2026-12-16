@@ -10,19 +10,19 @@ enum CodexResponseParser {
     }
 
     static func parse(
-        accountData: Data,
+        accountData: Data?,
         rateLimitsData: Data,
-        usageData: Data,
+        usageData: Data?,
         fetchedAt: Date = Date()
     ) throws -> CodexUsageSnapshot {
         let decoder = JSONDecoder()
-        let accountResult: AccountResult = try decodeResult(accountData, decoder: decoder)
         let rateLimitsResult: RateLimitsResult = try decodeResult(rateLimitsData, decoder: decoder)
-        let usageResult: UsageResult = try decodeResult(usageData, decoder: decoder)
+        let accountResult: AccountResult? = accountData.flatMap { try? decodeResult($0, decoder: decoder) }
+        let usageResult: UsageResult? = usageData.flatMap { try? decodeResult($0, decoder: decoder) }
 
-        let account = accountResult.account.map {
+        let account = accountResult?.account.map {
             CodexAccount(type: $0.type, email: $0.email, planType: $0.planType,
-                         accountID: accountResult.workspaceRouting?.chatgptAccountId)
+                         accountID: accountResult?.workspaceRouting?.chatgptAccountId)
         }
 
         let wireBuckets: [(String, WireRateLimitBucket)]
@@ -59,7 +59,7 @@ enum CodexResponseParser {
             )
         }
 
-        let summary = usageResult.summary.map {
+        let summary = usageResult?.summary.map {
             TokenUsageSummary(
                 lifetimeTokens: $0.lifetimeTokens,
                 peakDailyTokens: $0.peakDailyTokens,
@@ -70,7 +70,7 @@ enum CodexResponseParser {
         }
 
         var tokensByDate: [Date: Int64] = [:]
-        for bucket in usageResult.dailyUsageBuckets ?? [] {
+        for bucket in usageResult?.dailyUsageBuckets ?? [] {
             guard let date = DateOnlyParser.date(from: bucket.startDate) else { continue }
             let tokens = max(0, bucket.tokens)
             let current = tokensByDate[date, default: 0]
@@ -81,7 +81,7 @@ enum CodexResponseParser {
             .map { DailyTokenUsage(date: $0.key, tokens: $0.value) }
             .sorted { $0.date < $1.date }
 
-        return CodexUsageSnapshot(
+        var snapshot = CodexUsageSnapshot(
             fetchedAt: fetchedAt,
             account: account,
             rateLimitBuckets: buckets,
@@ -89,6 +89,12 @@ enum CodexResponseParser {
             dailyUsage: dailyUsage,
             resetCredits: rateLimitsResult.rateLimitResetCredits
         )
+        if accountResult == nil { snapshot.failedReads.insert(.account) }
+        if usageResult == nil { snapshot.failedReads.insert(.history) }
+        guard snapshot.failedReads.isEmpty || snapshot.quotaCardPrimaryWindow != nil else {
+            throw CodexMeterError.invalidResponse("未能读取完整数据或可用额度")
+        }
+        return snapshot
     }
 
     private static func makeWindow(

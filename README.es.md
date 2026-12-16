@@ -8,7 +8,7 @@ Aplicación nativa para la barra de menús de macOS que reúne en un solo panel 
 
 AgentMeter evoluciona a partir de Codex Meter y es un proyecto independiente de código abierto, sin afiliación con OpenAI ni con Google.
 
-[Descargar última versión](https://github.com/JTXYH/codex-meter/releases/latest) · [Todas las versiones](https://github.com/JTXYH/codex-meter/releases) · [Informar de un problema](https://github.com/JTXYH/codex-meter/issues)
+[Descargar última versión](https://github.com/JTXYH/codex-meter/releases/latest) · [Novedades de la versión 2.2.0](docs/releases/v2.2.0.md) · [Todas las versiones](https://github.com/JTXYH/codex-meter/releases) · [Informar de un problema](https://github.com/JTXYH/codex-meter/issues)
 
 ## Capturas
 
@@ -16,19 +16,19 @@ Las capturas usan datos de demostración.
 
 | Panel de Codex | Panel de Antigravity |
 | --- | --- |
-| ![Panel de Codex](docs/images/panel-codex.png) | ![Panel de Antigravity](docs/images/panel-antigravity.png) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-codex-dark.png"><img src="docs/images/panel-codex.png" alt="Panel de Codex"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-antigravity-dark.png"><img src="docs/images/panel-antigravity.png" alt="Panel de Antigravity"></picture> |
 
-![Centro de ajustes unificado](docs/images/settings.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png"><img src="docs/images/settings.png" alt="Centro de ajustes unificado"></picture>
 
 ## Funciones
 
-- **Panel multiagente y barra de menús:** cambia entre **Codex** (verde esmeralda) y **Antigravity** (azul cobalto) desde el dock superior. El tono de la cabecera, los bordes, las barras de progreso y el centro de ajustes se adaptan al agente activo, con soporte para apariencia del sistema, clara y oscura. La barra de menús muestra cápsulas horizontales y porcentajes restantes para **Solo Codex**, **Solo Antigravity** o **Codex + AGY (Gemini primero)**, con tamaño ajustable (12–22 pt) y aviso en rojo por debajo del 30 % o ante errores.
-- **Cuota y restablecimiento de Codex:** prioriza la ventana de 5 horas y recurre a la semanal cuando es la única disponible, junto con el resumen semanal restante. Permite personalizar los mensajes de uso disponible, cuota baja y espera de restablecimiento. La tarjeta muestra los créditos disponibles en reserva. Si alcanzas el límite de cinco horas o el semanal y aún tienes créditos, destaca tu saldo e indica cuándo se restablece la cuota de la suscripción.
+- **Panel multiagente y barra de menús** — Haz clic en **Codex** o **Antigravity** en la cabecera para cambiar de panel. Pasa el puntero por el nombre para consultar la cuota. El panel evita el Dock y admite el aspecto del sistema, claro u oscuro. La barra de menús muestra el progreso y el porcentaje restante de uno o ambos agentes, con prioridad para Gemini en Antigravity. Puedes ajustar el icono de 12 a 22 pt. El relleno rojo indica que queda menos del 30 % y el borde rojo señala un error de lectura.
+- **Cuota y restablecimiento de Codex** — La tarjeta muestra el porcentaje restante de las 5 horas y, debajo, el de la semana. Si solo hay cuota semanal, esta ocupa el lugar principal. Puedes personalizar los mensajes de cuota disponible, baja o agotada. Si tienes créditos, la tarjeta muestra la reserva. Al alcanzar cualquiera de los límites, destaca el saldo disponible y la hora de restablecimiento de la cuota de la suscripción.
 - **Detalle de hoy de Codex:** lectura incremental cada 5 segundos de los contadores locales de tokens (entrada, salida, caché y lista desplegable de *Modelos de hoy*). *Uso de hoy* registra el consumo desde la medianoche local del Mac por cuenta; haz clic en el porcentaje para ver cuánto consumiste antes y después de una tarjeta de reinicio.
 - **Créditos, historial y actividad de Codex:** *Créditos y tarjetas de reinicio* agrupa el saldo de Credits (`1 Credit = US$0.04`) y las tarjetas de reinicio de solo lectura con sus fechas de caducidad. *Historial de la cuenta* muestra totales diarios, semanales, mensuales y anuales entre dispositivos, modelos, etiquetas Fast y porcentajes por peso de `credits`. *Actividad de la cuenta* reúne ayer, últimos 7 días, este mes, mapa de calor de 120 días, racha actual, tokens acumulados, pico diario y tarea individual más larga.
 - **Cuota y consumo diario de Antigravity:** ejecuta `agy usage --json` para mostrar **Gemini** (tarjetas de 5 horas y semanal) y **Claude & GPT** (resumen compacto 3P) con sus horas de restablecimiento. *Cuota consumida hoy* registra el gasto local desde la medianoche con **suavizado por ciclo** para rebotes dinámicos y reinicios; haz clic en cada grupo para ver el detalle por ciclo.
 - **Actividad local y conversaciones recientes de Antigravity:** lectura local en modo solo lectura de Antigravity de escritorio y Antigravity CLI para mostrar conversaciones totales, pasos acumulados, tamaño de caché, reparto escritorio/CLI, mapa de calor de pasos de 120 días y las 5 conversaciones más recientes.
-- **Reloj en cabecera y ajustes unificados:** cápsula opcional de hora del Pacífico (`PT`) con cambio automático al horario de verano y hora local, además del botón *Actualizar todo*. Permite configurar visibilidad y orden de tarjetas por agente (arrastre o flechas), tamaño de texto global o por módulo, intervalo de actualización (1–1440 min), modo de inicio, activación de Antigravity y ruta de `agy`, idioma y limpieza de datos locales.
+- **Reloj en cabecera y ajustes unificados:** reloj opcional de hora del Pacífico (`PT`) con cambio automático al horario de verano y hora local, además del botón *Actualizar todo*. Permite configurar visibilidad y orden de tarjetas por agente (arrastre o flechas), tamaño de texto global o por módulo, intervalo de actualización (1–1440 min), modo de inicio, activación de Antigravity y ruta de `agy`, idioma y limpieza de datos locales.
 - **Actualizaciones y privacidad:** actualizaciones integradas mediante Sparkle. El correo de Codex se oculta por defecto, se muestra durante 15 segundos al hacer clic y vuelve a ocultarse al cerrar el panel o cambiar de agente.
 
 La interfaz admite chino simplificado, chino tradicional, inglés, japonés, coreano y español. En el primer inicio sigue el idioma preferido del sistema y usa inglés si no hay coincidencia.
@@ -43,8 +43,8 @@ Requiere macOS 14 Sonoma o posterior. La compilación Universal es compatible co
 Pasos:
 
 1. Descarga el ZIP desde [GitHub Releases](https://github.com/JTXYH/codex-meter/releases/latest), descomprímelo y mueve `CodexMeter.app` (mostrada como **AgentMeter**) a Aplicaciones.
-2. Abre la aplicación, haz clic en las cápsulas de la barra de menús y alterna entre Codex y Antigravity desde el dock superior.
-3. Usa el botón superior derecho para actualizar todos los agentes activos, la cápsula `PT` para consultar la hora del Pacífico y local, el engranaje inferior izquierdo para los ajustes y el botón de encendido inferior derecho para salir.
+2. Abre la aplicación y haz clic en el indicador de la barra de menús. Haz clic en un nombre de la cabecera para alternar entre Codex y Antigravity.
+3. El botón superior derecho actualiza todos los agentes activos. Haz clic en `PT` para comparar la hora del Pacífico con la local. Abajo, el engranaje de la izquierda abre los ajustes y el botón de encendido de la derecha cierra la aplicación.
 4. Elige inicio manual, al iniciar sesión o junto con Codex. Las dos últimas opciones son excluyentes. Seguir a Codex requiere la aplicación empaquetada y puede necesitar permiso para su ayudante en segundo plano en Ítems de inicio y extensiones de macOS.
 
 El script de compilación usa firma ad-hoc por defecto, lo que no implica notarización de Apple. Si macOS bloquea el primer inicio, comprueba el origen y el archivo SHA-256 de la versión antes de usar Abrir igualmente en Ajustes del Sistema → Privacidad y seguridad.
@@ -66,7 +66,7 @@ Las versiones publicadas permiten buscar actualizaciones en Información y las c
 
 Los recuentos de tokens de hoy y del historial de Codex comparten **límites de día en UTC** (semanas de lunes a domingo en UTC) para evitar solapamientos entre el «hoy» local y el «ayer» de la cuenta; los totales históricos nunca suman contadores locales en tiempo real. La *Cuota consumida hoy* de Codex y Antigravity y el mapa de calor de 120 días de Antigravity utilizan el **calendario y la medianoche locales** del Mac; las horas de restablecimiento y caducidad usan la zona horaria actual del Mac.
 
-Las sesiones con API key o Amazon Bedrock pueden no ofrecer cuotas de ChatGPT, historial de modelos o tarjetas. Las respuestas también pueden llegar con retraso o sin algunos campos. Si una actualización falla, se conservan los últimos datos válidos; si falla la primera carga, se ofrece reintentar.
+Si inicias sesión con una clave de API o Amazon Bedrock, es posible que falten datos de tu cuenta de ChatGPT. Cuando Codex devuelve una cuota válida, esta aparece en el panel y la barra de menús. El pie del panel indica si faltan datos de la cuenta o del historial. Si falla la consulta del historial, solo se conserva el anterior tras confirmar que la cuenta y el espacio de trabajo siguen siendo los mismos. Si falla la consulta de la cuota, se conserva la última lectura o se ofrece reintentar en la primera carga.
 
 ## Almacenamiento local y privacidad
 

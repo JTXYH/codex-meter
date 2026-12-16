@@ -86,6 +86,51 @@ struct UsageStoreTests {
     }
 
     @Test @MainActor
+    func partialReadsUpdateQuotaAndOnlyReuseHistoryForTheSameWorkspace() async throws {
+        let appearance = NSApplication.shared.appearance
+        defer { NSApplication.shared.appearance = appearance }
+        func account(_ id: String) -> Data {
+            Data("""
+            {"result":{"account":{"type":"chatgpt","email":"user@example.com"},
+                       "workspaceRouting":{"chatgptAccountId":"\(id)"}}}
+            """.utf8)
+        }
+        let quota = Data(#"{"result":{"rateLimits":{"primary":{"usedPercent":61,"windowDurationMins":300}}}}"#.utf8)
+        let history = Data(#"{"result":{"dailyUsageBuckets":[{"startDate":"2026-12-01","tokens":42}]}}"#.utf8)
+        let timeout = Data(#"{"error":{"message":"request timed out"}}"#.utf8)
+        let first = try CodexResponseParser.parse(accountData: account("a"),
+            rateLimitsData: Data(#"{"result":{"rateLimits":{"primary":{"usedPercent":50,"windowDurationMins":300}}}}"#.utf8),
+            usageData: history)
+        let historyFailed = try CodexResponseParser.parse(accountData: account("a"), rateLimitsData: quota, usageData: timeout)
+        let switched = try CodexResponseParser.parse(accountData: account("b"), rateLimitsData: quota, usageData: nil)
+        let accountFailed = try CodexResponseParser.parse(accountData: timeout, rateLimitsData: quota, usageData: history)
+        let quotaOnly = try CodexResponseParser.parse(accountData: nil, rateLimitsData: quota, usageData: timeout)
+        let loader = SequencedUsageLoader(results: [first, historyFailed, switched, accountFailed, quotaOnly].map { .success($0) })
+        let store = UsageStore(loader: loader, localUsageLoader: FixedLocalUsageLoader(),
+                               settings: AppSettings(defaults: SQLitePreferences(database: try SQLiteStore())))
+
+        await store.refresh()
+        #expect(store.menuBarRemainingPercent == 50)
+        await store.refresh()
+        #expect(store.menuBarRemainingPercent == 39)
+        #expect(store.snapshot?.failedReads == [.history])
+        #expect(store.snapshot?.dailyUsage.first?.tokens == 42)
+        await store.refresh()
+        #expect(store.snapshot?.dailyUsage.isEmpty == true)
+        await store.refresh()
+        #expect(store.snapshot?.failedReads == [.account])
+        #expect(store.snapshot?.account == nil)
+        #expect(store.dailyQuota == nil)
+        #expect(store.snapshot?.dailyUsage.first?.tokens == 42)
+        await store.refresh()
+        #expect(store.snapshot?.failedReads == [.account, .history])
+        #expect(store.snapshot?.dailyUsage.isEmpty == true)
+        #expect(store.menuBarRemainingPercent == 39)
+        #expect(store.state == .loaded)
+        #expect(store.refreshErrorMessage == nil)
+    }
+
+    @Test @MainActor
     func exposesRefreshFailureWithoutDiscardingTheLastSnapshot() async throws {
         let suiteName = "CodexMeterTests.UsageStore.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))

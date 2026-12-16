@@ -74,8 +74,30 @@ struct PanelCardHeading: View {
     }
 }
 
-struct PanelRule: View {
-    var body: some View { Rectangle().fill(Color.meterBorder).frame(height: 1) }
+struct PanelAdaptiveHeading<Trailing: View>: View {
+    let title: String
+    let badge: String
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        let heading = Text(title).meterText(.title, size: 13, weight: .semibold)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 7) {
+                heading.fixedSize()
+                PanelBadge(text: badge).fixedSize()
+                Spacer(minLength: 0)
+                trailing.fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                heading
+                HStack(spacing: 7) {
+                    PanelBadge(text: badge)
+                    Spacer(minLength: 0)
+                    trailing.fixedSize()
+                }
+            }
+        }
+    }
 }
 
 struct PanelMetric: View {
@@ -119,7 +141,7 @@ struct PanelMetric: View {
     }
 
     private var fill: Color {
-        if isAction { return expanded ? brand.accentSoft : .meterCard }
+        if isAction { return expanded ? brand.accent.opacity(0.10) : .clear }
         return .meterControl
     }
 }

@@ -6,8 +6,6 @@ struct MonthlyUsageCard: View {
     @Environment(\.meterBrand) private var brand
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var selectedDates: [UsagePeriod: Date]
-    @State private var isRangePopoverPresented = false
-    @State private var rangeTriggerSize = CGSize(width: 80, height: 23)
 
     private var period: UsagePeriod { settings.usageStatisticsPeriod }
     private var range: Int { settings.usageStatisticsRange(for: period) }
@@ -27,21 +25,8 @@ struct MonthlyUsageCard: View {
                 if let selected { models(selected) }
             }
         }
-        .overlay(alignment: .topTrailing) {
-            if isRangePopoverPresented {
-                MonthlyRangePopover(selection: range, language: settings.language, period: period) { count in
-                    settings.setUsageStatisticsRange(count, for: period)
-                    isRangePopoverPresented = false
-                }
-                .background(MonthlyRangeDismissObserver(triggerSize: rangeTriggerSize) { isRangePopoverPresented = false }.allowsHitTesting(false))
-                .padding(.top, 37).padding(.trailing, 15)
-            }
-        }
-        .zIndex(isRangePopoverPresented ? 1 : 0)
         .meterTypography(for: .monthlyUsage)
         .accessibilityIdentifier("history-card")
-        .onDisappear { isRangePopoverPresented = false }
-        .onChange(of: period) { _, _ in isRangePopoverPresented = false }
         .onChange(of: records.map(\.start)) { _, dates in
             if let date = selectedDates[period], !dates.contains(date) { selectedDates[period] = nil }
         }
@@ -53,54 +38,35 @@ struct MonthlyUsageCard: View {
 
     private var heading: some View {
         let language = settings.language
-        let label = UsageStatisticsL10n.range(range, period: period, language: language)
-        return HStack(spacing: 6) {
-            Text(AgentL10n.text(.history, language)).meterText(.title, size: 13, weight: .semibold)
-            PanelBadge(text: AgentL10n.text(.acrossDevices, language))
-            Spacer(minLength: 0)
-            Text("UTC").meterText(.detail, size: 10).foregroundStyle(Color.meterSecondary)
-                .help(UsageDayL10n.help(containing: Date(), period: period, language: language))
-            Button { isRangePopoverPresented.toggle() } label: {
-                HStack(spacing: 5) {
-                    Text(label).lineLimit(1)
-                    Image(systemName: "chevron.down").font(.system(size: 7))
-                }.meterText(.detail, size: 10).foregroundStyle(Color.meterSecondary)
-                    .padding(.horizontal, 7).padding(.vertical, 4)
-                    .background(Color.meterControl, in: RoundedRectangle(cornerRadius: 6))
-            }.buttonStyle(PanelPressStyle())
-                .background {
-                    GeometryReader { geometry in
-                        Color.clear.onAppear { rangeTriggerSize = geometry.size }
-                            .onChange(of: geometry.size) { _, size in rangeTriggerSize = size }
+        let selection = Binding(
+            get: { range },
+            set: { settings.setUsageStatisticsRange($0, for: period) }
+        )
+        return PanelAdaptiveHeading(title: AgentL10n.text(.history, language),
+                                    badge: AgentL10n.text(.acrossDevices, language)) {
+            HStack(spacing: 6) {
+                Text("UTC").meterText(.detail, size: 10).foregroundStyle(Color.meterSecondary)
+                    .help(UsageDayL10n.help(containing: Date(), period: period, language: language))
+                Picker(L10n.text(.monthlyUsageRange, language: language), selection: selection) {
+                    ForEach(period.ranges, id: \.self) { count in
+                        Text(UsageStatisticsL10n.range(count, period: period, language: language)).tag(count)
                     }
                 }
-                .accessibilityLabel(L10n.text(.monthlyUsageRange, language: language))
-                .accessibilityValue(label)
+                .labelsHidden().pickerStyle(.menu).controlSize(.small)
                 .accessibilityIdentifier("monthly-range-button")
+            }
         }
     }
 
     private var periodControl: some View {
-        HStack(spacing: 3) {
+        Picker(UsageStatisticsL10n.text(.period, language: settings.language), selection: $settings.usageStatisticsPeriod) {
             ForEach(UsagePeriod.statisticsPeriods) { option in
-                let selected = period == option
-                Button {
-                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.17)) { settings.usageStatisticsPeriod = option }
-                } label: {
-                    Text(SettingsCopy.period(option, language: settings.language))
-                        .meterText(.detail, size: 11, weight: selected ? .semibold : .medium)
-                        .foregroundStyle(selected ? brand.accent : Color.meterSecondary)
-                        .frame(maxWidth: .infinity).frame(minHeight: 27)
-                        .background(selected ? Color.meterCard : .clear, in: RoundedRectangle(cornerRadius: 7.5))
-                        .contentShape(Rectangle())
-                }.buttonStyle(PanelPressStyle())
-                    .accessibilityAddTraits(selected ? .isSelected : [])
+                Text(SettingsCopy.period(option, language: settings.language))
+                    .tag(option)
                     .accessibilityIdentifier("usage-period-\(option.rawValue)")
             }
         }
-        .padding(3).background(Color.meterControl, in: RoundedRectangle(cornerRadius: 10))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(UsageStatisticsL10n.text(.period, language: settings.language))
+        .labelsHidden().meterTabPicker()
     }
 
     private func dateTabs(_ records: [AccountPeriodUsage], selected: Date?) -> some View {
@@ -111,7 +77,6 @@ struct MonthlyUsageCard: View {
                     ForEach(records) { record in
                         let active = record.start == selected
                         Button {
-                            isRangePopoverPresented = false
                             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.17)) { selectedDates[period] = record.start }
                         } label: {
                             Text(UsageStatisticsL10n.label(record.start, period: period, language: language, calendar: UsageCalendar.calendar))
@@ -146,7 +111,7 @@ struct MonthlyUsageCard: View {
                         Button(L10n.text(.retry, language: language)) {
                             let requested = period
                             Task { await store.loadAccountModels(for: requested, containing: selected.start, force: true) }
-                        }.buttonStyle(SettingsButtonStyle(kind: .link))
+                        }.buttonStyle(.link)
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }

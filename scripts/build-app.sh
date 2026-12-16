@@ -6,9 +6,16 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 BUILD_CONFIGURATION="${1:-release}"
 BUILD_ARCHITECTURE_ARGS=()
-SWIFT_SANDBOX_ARGS=()
+SWIFT_BUILD_ARGS=()
 if [[ "${CODEX_METER_DISABLE_SWIFTPM_SANDBOX:-0}" == "1" ]]; then
-    SWIFT_SANDBOX_ARGS=(--disable-sandbox)
+    SWIFT_BUILD_ARGS+=(--disable-sandbox)
+fi
+# SwiftBuild can record the deployment target as the linked SDK. AppKit
+# uses that SDK version to choose the appearance of system controls.
+SDK_VERSION="$(xcrun --sdk macosx --show-sdk-version)"
+if (( ${SDK_VERSION%%.*} >= 27 )); then
+    SDK_PATH="$(xcrun --sdk macosx --show-sdk-path)"
+    SWIFT_BUILD_ARGS+=(-Xswiftc -Xclang-linker -Xswiftc "-isysroot$SDK_PATH")
 fi
 DIST_DIR="$PROJECT_DIR/dist"
 APP_DIR="$DIST_DIR/CodexMeter.app"
@@ -74,20 +81,20 @@ mkdir -p "$DIST_DIR"
 cd "$PROJECT_DIR"
 swift build \
     --scratch-path "$BUILD_SCRATCH_DIR" \
-    "${SWIFT_SANDBOX_ARGS[@]}" \
+    "${SWIFT_BUILD_ARGS[@]}" \
     --configuration "$BUILD_CONFIGURATION" \
     "${BUILD_ARCHITECTURE_ARGS[@]}" \
     --product CodexMeter
 swift build \
     --scratch-path "$BUILD_SCRATCH_DIR" \
-    "${SWIFT_SANDBOX_ARGS[@]}" \
+    "${SWIFT_BUILD_ARGS[@]}" \
     --configuration "$BUILD_CONFIGURATION" \
     "${BUILD_ARCHITECTURE_ARGS[@]}" \
     --product CodexMeterWatcher
 BIN_DIR="$(
     swift build \
         --scratch-path "$BUILD_SCRATCH_DIR" \
-        "${SWIFT_SANDBOX_ARGS[@]}" \
+        "${SWIFT_BUILD_ARGS[@]}" \
         --configuration "$BUILD_CONFIGURATION" \
         "${BUILD_ARCHITECTURE_ARGS[@]}" \
         --show-bin-path

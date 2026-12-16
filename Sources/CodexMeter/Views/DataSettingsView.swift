@@ -65,7 +65,7 @@ struct DataSettingsView: View {
                         .frame(maxWidth: 460, alignment: .leading)
                     HStack(spacing: 10) {
                         Button(action: confirmCleanup) { Text(text("cleanupAction")).frame(minWidth: 52) }
-                            .buttonStyle(SettingsButtonStyle(kind: .danger))
+                            .buttonStyle(.bordered).tint(SettingsPalette.danger)
                             .disabled(!hasRecords || isWorking || isLoading)
                             .accessibilityIdentifier("settings-cleanup")
                         if isWorking { ProgressView().controlSize(.small) }
@@ -110,7 +110,7 @@ struct DataSettingsView: View {
                     Spacer(minLength: 0)
                     Text(historyRange).fontWeight(.medium).lineLimit(1).minimumScaleFactor(0.8)
                     Button(text("refreshAction")) { Task { await refreshInfo() } }
-                        .buttonStyle(SettingsButtonStyle(kind: .link)).disabled(isLoading)
+                        .buttonStyle(.link).disabled(isLoading)
                 }.font(.system(size: 10)).frame(minHeight: 16.5).padding(.top, 16)
             }.padding(20)
         }
@@ -141,7 +141,7 @@ struct DataSettingsView: View {
                     .font(.system(size: 11)).foregroundStyle(Color.meterSecondary).lineSpacing(3)
                     .multilineTextAlignment(.center).padding(.top, 7)
                 if error != nil {
-                    Button(text("retry")) { Task { await refreshInfo() } }.buttonStyle(SettingsButtonStyle()).padding(.top, 14)
+                    Button(text("retry")) { Task { await refreshInfo() } }.buttonStyle(.bordered).padding(.top, 14)
                 }
             }.frame(maxWidth: .infinity).padding(.vertical, 31).padding(.horizontal, 23)
         }

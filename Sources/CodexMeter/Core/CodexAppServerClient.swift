@@ -50,7 +50,7 @@ final class CodexAppServerClient: CodexUsageLoading {
             let loginReader = CodexSavedLoginReader()
             let initialLogin = try? loginReader.read()
             let result = try AppServerRunner(executable: executable, timeout: timeout).fetchSnapshot()
-            let snapshot = result.snapshot
+            var snapshot = result.snapshot
             guard let account = snapshot.account, account.type == "chatgpt",
                   // An email alone cannot identify a workspace. Only fill a
                   // missing routing ID when the running server confirms file auth.
@@ -61,14 +61,9 @@ final class CodexAppServerClient: CodexUsageLoading {
                 // inferred workspace. Keep the server's own snapshot usable.
                 return snapshot
             }
-            return CodexUsageSnapshot(
-                fetchedAt: snapshot.fetchedAt,
-                account: CodexAccount(type: account.type, email: account.email, planType: account.planType,
-                                      accountID: login.accountID),
-                rateLimitBuckets: snapshot.rateLimitBuckets,
-                usageSummary: snapshot.usageSummary, dailyUsage: snapshot.dailyUsage,
-                resetCredits: snapshot.resetCredits
-            )
+            snapshot.account = CodexAccount(type: account.type, email: account.email, planType: account.planType,
+                                            accountID: login.accountID)
+            return snapshot
         }.value
     }
 }
@@ -133,7 +128,9 @@ private struct AppServerRunner {
         let inputPipe = Pipe()
         let outputPipe = Pipe()
         let errorPipe = Pipe()
-        let collector = AppServerResponseCollector(requiredIDs: [1, 2, 3])
+        // Wait for account and history too, but keep a completed quota read if
+        // either of those independent requests hits the deadline or EOF.
+        let collector = AppServerResponseCollector(requiredIDs: [2], optionalIDs: [1, 3])
 
         process.executableURL = executable
         process.arguments = ["app-server", "--listen", "stdio://"]
@@ -183,11 +180,11 @@ private struct AppServerRunner {
         case let .closed(message):
             throw CodexMeterError.connectionClosed(message)
         case let .responses(messages):
-            guard let account = messages[1], let limits = messages[2], let usage = messages[3] else {
-                throw CodexMeterError.invalidResponse("缺少账户、额度或用量响应")
+            guard let limits = messages[2] else {
+                throw CodexMeterError.invalidResponse("缺少额度响应")
             }
             return try Result(
-                snapshot: CodexResponseParser.parse(accountData: account, rateLimitsData: limits, usageData: usage),
+                snapshot: CodexResponseParser.parse(accountData: messages[1], rateLimitsData: limits, usageData: messages[3]),
                 usesFileCredentials: messages[4].map(CodexResponseParser.usesFileCredentialStore) ?? false
             )
         }
@@ -202,7 +199,7 @@ private struct AppServerRunner {
                     "clientInfo": [
                         "name": "codex_meter",
                         "title": L10n.appName,
-                        "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.1.0",
+                        "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.2.0",
                     ],
                 ],
             ],
@@ -243,6 +240,7 @@ final class AppServerResponseCollector {
     }
 
     private let requiredIDs: Set<Int>
+    private let expectedIDs: Set<Int>
     private let maximumOutputBytes: Int
     private let maximumErrorBytes: Int
     private let lock = NSLock()
@@ -257,10 +255,12 @@ final class AppServerResponseCollector {
 
     init(
         requiredIDs: Set<Int>,
+        optionalIDs: Set<Int> = [],
         maximumOutputBytes: Int = 4 * 1024 * 1024,
         maximumErrorBytes: Int = 16 * 1024
     ) {
         self.requiredIDs = requiredIDs
+        self.expectedIDs = requiredIDs.union(optionalIDs)
         self.maximumOutputBytes = max(1, maximumOutputBytes)
         self.maximumErrorBytes = max(1, maximumErrorBytes)
     }
@@ -287,7 +287,7 @@ final class AppServerResponseCollector {
             else { continue }
 
             responses[id] = line
-            if requiredIDs.isSubset(of: Set(responses.keys)) {
+            if expectedIDs.isSubset(of: responses.keys) {
                 didFinish = true
                 semaphore.signal()
                 return
@@ -314,16 +314,14 @@ final class AppServerResponseCollector {
     }
 
     func wait(timeout: TimeInterval) -> WaitResult {
-        guard semaphore.wait(timeout: .now() + timeout) == .success else {
-            return .timedOut
-        }
+        _ = semaphore.wait(timeout: .now() + timeout)
 
         lock.lock()
         defer { lock.unlock() }
         if didFail {
             return .failed
         }
-        if requiredIDs.isSubset(of: Set(responses.keys)) {
+        if requiredIDs.isSubset(of: responses.keys) {
             return .responses(responses)
         }
         if connectionClosed {

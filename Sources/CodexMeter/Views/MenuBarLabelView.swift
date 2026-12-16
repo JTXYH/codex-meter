@@ -40,5 +40,6 @@ struct MenuBarLabelView: View {
             .monospacedDigit()
         }
         .fixedSize()
+        .padding(.horizontal, 4)
     }
 }

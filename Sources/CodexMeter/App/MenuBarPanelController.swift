@@ -90,7 +90,7 @@ final class MenuBarPanelController: NSObject {
         stopWindowAnimation()
         let anchor = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
         let screen = buttonWindow.screen ?? NSScreen.main
-        let frame = screen.map { MenuBarPanelPosition.frame(anchor: anchor, screen: $0.frame) } ?? popup.frame
+        let frame = screen.map { MenuBarPanelPosition.frame(anchor: anchor, visibleFrame: $0.visibleFrame) } ?? popup.frame
         let resized = restingFrame?.size != frame.size
         restingFrame = frame
         presentation.anchorX = min(1, max(0, (anchor.midX - frame.minX) / frame.width))
@@ -99,6 +99,8 @@ final class MenuBarPanelController: NSObject {
             presentation.isPresented = false
             popup.setFrame(frame.offsetBy(dx: 0, dy: reduceMotion ? 0 : 6), display: false)
             popup.alphaValue = 0
+        } else if resized {
+            popup.setFrame(frame, display: false)
         } else if reduceMotion {
             // Finish any previous movement immediately if the preference changed.
             popup.setFrameOrigin(frame.origin)
@@ -236,8 +238,10 @@ final class MenuBarPanelController: NSObject {
         let generation = presentation.generation
         localEventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown]) { [weak self] event in
             guard let self, self.presentation.isCurrent(generation, isPresented: true) else { return event }
+            // Native popovers own clicks and Escape while their child window is active.
+            if let panel = self.panel, event.window?.parent === panel { return event }
             if event.type == .keyDown {
-                if event.keyCode == 53 { self.closePanel(); return nil }
+                if event.keyCode == 53, event.window === self.panel { self.closePanel(); return nil }
                 return event
             }
             let point = NSEvent.mouseLocation
@@ -277,11 +281,13 @@ final class MenuBarPanelController: NSObject {
 enum MenuBarPanelPosition {
     static let size = NSSize(width: 416, height: 696)
 
-    static func frame(anchor: NSRect, screen: NSRect) -> NSRect {
-        let top = min(anchor.minY, screen.maxY)
-        let width = min(size.width, screen.width)
-        let height = min(size.height, max(1, top - screen.minY))
-        return NSRect(x: min(max(anchor.midX - width / 2, screen.minX), screen.maxX - width),
+    static func frame(anchor: NSRect, visibleFrame: NSRect) -> NSRect {
+        // The Dock may be on either side, and each display has its own menu bar height.
+        let bounds = visibleFrame.insetBy(dx: 6, dy: 6)
+        let top = min(anchor.minY - 6, bounds.maxY)
+        let width = min(size.width, bounds.width)
+        let height = min(size.height, max(1, top - bounds.minY))
+        return NSRect(x: min(max((anchor.midX - width / 2).rounded(), bounds.minX), bounds.maxX - width),
                       y: top - height, width: width, height: height)
     }
 }

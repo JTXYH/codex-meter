@@ -220,11 +220,11 @@ struct AntigravityTests {
         #expect(restored.panelOrder(for: .antigravity).first == .antigravitySessions)
         #expect(!restored.isPanelCardVisible(.antigravitySpent))
 
-        let (release, continuation) = AsyncStream<Void>.makeStream()
+        let (replies, continuation) = AsyncStream<Result<AntigravityQuota, AntigravityQuotaError>>.makeStream()
         let (started, startedContinuation) = AsyncStream<Void>.makeStream()
         let codex = UsageStore(loader: FastCodexFixture(), localUsageLoader: FastTokenFixture(), settings: settings)
         let antigravity = AntigravityStore(settings: settings,
-            quotaLoader: FailingQuotaFixture(release: release, started: startedContinuation),
+            quotaLoader: ControlledQuotaFixture(replies: replies, started: startedContinuation),
             activityLoader: FastActivityFixture())
         let refresh = Task { await refreshAgents([antigravity, codex], enabled: settings.enabledAgents) }
         var start = started.makeAsyncIterator()
@@ -236,13 +236,25 @@ struct AntigravityTests {
         #expect(antigravity.isRefreshing)
         #expect(codex.hasLoadedRemoteSnapshot)
         #expect(antigravity.activity?.sourceTotals[.cli]?.conversations == 1)
-        continuation.yield(())
-        continuation.finish()
+        continuation.yield(.failure(.commandFailed))
         await refresh.value
         #expect(antigravity.quotaError == .commandFailed)
         #expect(!antigravity.isRefreshing)
         #expect(antigravity.activity?.conversationCount == 1)
         #expect(codex.refreshErrorMessage == nil)
+
+        let retry = Task { await antigravity.refreshQuota() }
+        _ = await start.next()
+        #expect(antigravity.quotaError == .commandFailed)
+        let recovered = AntigravityQuota(fetchedAt: Date(), pools: [
+            .gemini: [.weekly: AntigravityBucket(remainingPercent: 67, resetsAt: nil)]
+        ])
+        continuation.yield(.success(recovered))
+        continuation.finish()
+        startedContinuation.finish()
+        await retry.value
+        #expect(antigravity.quota == recovered)
+        #expect(antigravity.quotaError == nil)
     }
 }
 
@@ -250,16 +262,15 @@ private struct AgentTestStartup: LaunchAtLoginManaging, CodexLifecycleManaging {
     func setEnabled(_ isEnabled: Bool) throws {}
 }
 
-private struct FailingQuotaFixture: AntigravityQuotaLoading {
-    let release: AsyncStream<Void>
+private struct ControlledQuotaFixture: AntigravityQuotaLoading {
+    let replies: AsyncStream<Result<AntigravityQuota, AntigravityQuotaError>>
     let started: AsyncStream<Void>.Continuation
 
     func fetchQuota(executablePath: String) async throws -> AntigravityQuota {
         started.yield(())
-        started.finish()
-        var iterator = release.makeAsyncIterator()
-        _ = await iterator.next()
-        throw AntigravityQuotaError.commandFailed
+        var iterator = replies.makeAsyncIterator()
+        guard let reply = await iterator.next() else { throw CancellationError() }
+        return try reply.get()
     }
 }
 

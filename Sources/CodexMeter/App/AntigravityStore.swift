@@ -111,7 +111,6 @@ final class AntigravityStore: ObservableObject, AgentProvider {
         boundaryRequestedAt = nil
         let executable = settings.agyExecutablePath
         isRefreshing = true
-        quotaError = nil
         defer {
             if quotaRequest == request {
                 quotaRequest = nil
@@ -124,6 +123,7 @@ final class AntigravityStore: ObservableObject, AgentProvider {
             let next = try await quotaLoader.fetchQuota(executablePath: executable)
             guard quotaRequest == request, settings.antigravityEnabled else { return }
             quota = next
+            quotaError = nil
             let generation = cacheGeneration
             let tracked = await Task.detached(priority: .utility) { [database] () -> AntigravityDailyUsage? in
                 do { return try database.recordAntigravityQuota(next, requestedAt: requestedAt) }

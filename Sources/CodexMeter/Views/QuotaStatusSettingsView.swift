@@ -2,35 +2,29 @@ import SwiftUI
 
 struct QuotaStatusSettingsView: View {
     @EnvironmentObject private var settings: AppSettings
-    @Environment(\.meterBrand) private var brand
 
     var body: some View {
         SettingsCard {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(text(.title)).font(.system(size: 13, weight: .semibold))
-                    Text(text(.hint)).font(.system(size: 10)).foregroundStyle(Color.meterSecondary)
+                    Text(text(.hint)).font(.callout).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 ForEach(QuotaStatus.allCases) { status in
                     HStack(spacing: 12) {
-                        Text(status.defaultText(language: settings.language)).font(.system(size: 11))
+                        Text(status.defaultText(language: settings.language)).font(.callout)
                             .frame(width: 140, alignment: .leading).fixedSize(horizontal: false, vertical: true)
                         TextField(status.defaultText(language: settings.language), text: Binding(
                             get: { settings.quotaStatusMessages[status] },
                             set: { settings.quotaStatusMessages[status] = $0 }
                         ))
-                        .textFieldStyle(.plain).font(.system(size: 11))
-                        .padding(.horizontal, 10).frame(height: 32)
-                        .background(Color.meterCard, in: RoundedRectangle(cornerRadius: 8))
-                        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color.meterBorder, lineWidth: 1) }
                         .accessibilityLabel(status.defaultText(language: settings.language))
                         .accessibilityIdentifier("quota-status-\(status.rawValue)")
                     }
                 }
                 Button(text(.restore)) { settings.quotaStatusMessages = QuotaStatusMessages() }
-                    .buttonStyle(SettingsButtonStyle(kind: .link))
-                    .foregroundStyle(brand.accent)
+                    .buttonStyle(.link)
                     .accessibilityIdentifier("quota-status-restore")
             }.padding(18)
         }

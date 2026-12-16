@@ -7,7 +7,7 @@ struct AntigravityQuotaCard: View {
     private var language: AppLanguage { settings.language }
 
     var body: some View {
-        PanelCard(hero: true) {
+        PanelCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 7) {
                     Text(AgentL10n.text(.geminiQuota, language)).meterText(.title, size: 13, weight: .semibold)
@@ -16,8 +16,6 @@ struct AntigravityQuotaCard: View {
                         PanelBadge(text: AgentL10n.text(summary.key, language), tone: summary.tone)
                     }
                     Spacer(minLength: 0)
-                    Text("Antigravity")
-                        .meterText(.detail, size: 10.5).foregroundStyle(Color.meterSecondary)
                 }
                 .lineLimit(1).minimumScaleFactor(0.75)
                 if let quota = store.quota {
@@ -25,17 +23,17 @@ struct AntigravityQuotaCard: View {
                         geminiTile(.fiveHours, bucket: quota[.gemini, .fiveHours])
                         geminiTile(.weekly, bucket: quota[.gemini, .weekly])
                     }
-                    PanelRule()
+                    Divider()
                     claudeStrip(quota)
                 }
-                if let error = store.quotaError {
+                if let error = store.quotaError, !store.isRefreshing {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(AgentL10n.quotaError(error, language))
                             .meterText(.detail, size: 11).foregroundStyle(Color.meterSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                         Button(L10n.text(.retry, language: language)) { Task { await store.refreshQuota() } }
-                            .buttonStyle(SettingsButtonStyle(kind: .link))
+                            .buttonStyle(.link)
                             .fixedSize()
                     }
                 } else if store.quota == nil {
@@ -194,14 +192,12 @@ struct AntigravitySpentCard: View {
         let today = usage
         PanelCard {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 7) {
-                    Text(AgentL10n.text(.consumption, language)).meterText(.title, size: 13, weight: .semibold)
-                    PanelBadge(text: AgentL10n.text(.tracking, language)).help(AgentL10n.text(.midnight, language))
-                    Spacer(minLength: 0)
+                PanelAdaptiveHeading(title: AgentL10n.text(.consumption, language),
+                                     badge: AgentL10n.text(.tracking, language)) {
                     Text(AgentL10n.text(.cycleSmoothing, language))
                         .meterText(.detail, size: 10).foregroundStyle(Color.meterSecondary)
                 }
-                .lineLimit(1).minimumScaleFactor(0.75)
+                .help(AgentL10n.text(.midnight, language))
                 .padding(.bottom, 3)
                 ForEach(AntigravityPool.allCases) { pool in
                     poolSummary(pool, usage: today)

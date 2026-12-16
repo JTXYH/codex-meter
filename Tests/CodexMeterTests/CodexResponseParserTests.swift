@@ -254,5 +254,11 @@ struct CodexResponseParserTests {
         )
         #expect(MeterFormatters.quotaTitle(for: fiveHour) == "5 小时额度")
         #expect(MeterFormatters.quotaTitle(for: fiveHour, language: .english) == "5-hour quota")
+        #expect(MeterFormatters.quotaRemainingTitle(for: weekly, language: .simplifiedChinese) == "本周剩余")
+        #expect(MeterFormatters.quotaRemainingTitle(for: fiveHour, language: .simplifiedChinese) == "5 小时剩余")
+        for language in AppLanguage.allCases {
+            #expect(MeterFormatters.quotaRemainingTitle(for: weekly, language: language)
+                    != MeterFormatters.quotaRemainingTitle(for: fiveHour, language: language))
+        }
     }
 }

@@ -3,6 +3,19 @@ import Testing
 @testable import CodexMeter
 
 struct PanelPresentationTests {
+    @Test
+    func panelFollowsTheStatusItemAndStaysClearOfTheDock() {
+        let screen = CGRect(x: -1440, y: 80, width: 1376, height: 646)
+        for x in [screen.minX, screen.midX, screen.maxX] {
+            let anchor = CGRect(x: x - 30, y: screen.maxY, width: 60, height: 24)
+            let panel = MenuBarPanelPosition.frame(anchor: anchor, visibleFrame: screen)
+            #expect(screen.contains(panel))
+            #expect(panel.minY > screen.minY && panel.maxY < anchor.minY)
+            #expect(panel.width == MenuBarPanelPosition.size.width)
+            if x == screen.midX { #expect(panel.midX == anchor.midX) }
+        }
+    }
+
     @Test @MainActor
     func reopeningDuringClosePreservesTheCurrentFrameAndRejectsOldCompletion() {
         let state = PanelPresentationState(isPresented: false)

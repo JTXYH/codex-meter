@@ -29,13 +29,13 @@ struct FontSettingsView: View {
                 SettingsDivider()
                 HStack {
                     Button(text(.reset)) { settings.fontSettings.reset(section: activeSection) }
-                        .buttonStyle(SettingsButtonStyle(kind: .link)).accessibilityIdentifier("font-reset")
+                        .buttonStyle(.link).accessibilityIdentifier("font-reset")
                     Spacer()
                     if let activeSection, activeSection != .quota {
                         Button(copy("fontApply")) {
                             settings.fontSettings.applyToContentCards(from: activeSection)
                             self.activeSection = nil
-                        }.buttonStyle(SettingsButtonStyle()).accessibilityIdentifier("font-apply-content")
+                        }.buttonStyle(.bordered).accessibilityIdentifier("font-apply-content")
                     }
                 }.padding(.horizontal, 18).frame(minHeight: 52)
             }
@@ -43,6 +43,7 @@ struct FontSettingsView: View {
                 .foregroundStyle(Color.meterTertiary).padding(.top, 4)
             if activeSection == .pacificClock {
                 PacificClockPopover(fixedDate: Date(timeIntervalSince1970: 1_793_197_928))
+                    .background(Color.meterCard, in: RoundedRectangle(cornerRadius: 13))
                     .accessibilityIdentifier("font-preview")
             } else {
                 VStack(alignment: .leading, spacing: 0) {
@@ -92,10 +93,8 @@ struct FontSettingsView: View {
             SettingsSlider(value: size, range: role.range, step: 0.5, label: title)
                 .accessibilityIdentifier("font-\(role.rawValue)-slider")
             TextField(title, value: size, format: .number.precision(.fractionLength(0...1)))
-                .textFieldStyle(.plain).font(.system(size: 11)).monospacedDigit().multilineTextAlignment(.center)
-                .frame(width: 54, height: 32)
-                .background(Color.meterCard, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.meterBorder, lineWidth: 1))
+                .monospacedDigit().multilineTextAlignment(.center)
+                .frame(width: 54)
                 .accessibilityIdentifier("font-\(role.rawValue)-input")
             Text("pt").font(.system(size: 10)).foregroundStyle(Color.meterSecondary).frame(width: 15)
         }

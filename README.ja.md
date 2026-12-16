@@ -8,7 +8,7 @@
 
 AgentMeter は Codex Meter から発展した独立オープンソースプロジェクトであり、OpenAI および Google との提携関係はありません。
 
-[最新版をダウンロード](https://github.com/JTXYH/codex-meter/releases/latest) · [すべてのリリース](https://github.com/JTXYH/codex-meter/releases) · [問題を報告](https://github.com/JTXYH/codex-meter/issues)
+[最新版をダウンロード](https://github.com/JTXYH/codex-meter/releases/latest) · [v2.2.0 の変更点](docs/releases/v2.2.0.md) · [すべてのリリース](https://github.com/JTXYH/codex-meter/releases) · [問題を報告](https://github.com/JTXYH/codex-meter/issues)
 
 ## スクリーンショット
 
@@ -16,14 +16,14 @@ AgentMeter は Codex Meter から発展した独立オープンソースプロ�
 
 | Codex パネル | Antigravity パネル |
 | --- | --- |
-| ![Codex パネル](docs/images/panel-codex.png) | ![Antigravity パネル](docs/images/panel-antigravity.png) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-codex-dark.png"><img src="docs/images/panel-codex.png" alt="Codex パネル"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-antigravity-dark.png"><img src="docs/images/panel-antigravity.png" alt="Antigravity パネル"></picture> |
 
-![共通の設定画面](docs/images/settings.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png"><img src="docs/images/settings.png" alt="共通の設定画面"></picture>
 
 ## 機能
 
-- **マルチ Agent パネルとメニューバー**：上部の Agent Dock で **Codex**（エメラルドグリーン）と **Antigravity**（コバルトブルー）を切り替えられます。パネルの色調、プログレスバー、設定画面のアクセントも選択中の Agent に連動し、自動・ライト・ダークの外観に対応します。メニューバーは横型カプセルと残量パーセントを表示し、「Codex のみ」「Antigravity のみ」「Codex ＋ AGY（Gemini 優先）」から選択可能。アイコンサイズは 12–22 pt で調整でき、残量 30% 未満や取得エラー時は赤で強調されます。
-- **Codex の残量とリセット時刻**：5 時間枠の残り枠とリセット時刻を優先表示し、週間枠のみの場合は自動でフォールバックします。週間残量バーも併せて表示し、利用可能・残量わずか・リセット待ちの文言をカスタマイズできます。利用可能なクレジットは予備の残高として表示されます。5 時間枠か週間枠を使い切ると、残高がある場合はその金額と枠の回復時刻が目立つ形で表示されます。
+- **マルチ Agent パネルとメニューバー** — 上部の **Codex** または **Antigravity** をクリックしてパネルを切り替えます。名前にポインタを合わせると残量を確認できます。パネルは Dock と重ならないように表示され、外観は自動、ライト、ダークから選べます。メニューバーには片方または両方の残量をバーとパーセントで表示します。Antigravity では Gemini を優先します。アイコンサイズは 12〜22 pt です。残量が 30% を下回るとバーが赤くなり、取得に失敗すると枠が赤くなります。
+- **Codex の残量とリセット時刻** — 5 時間枠の残量とリセット時刻を大きく表示し、その下に週間の残量をパーセントで表示します。週間枠しかない場合はその残量を大きく表示します。利用可能、残量わずか、リセット待ちのメッセージは変更できます。予備のクレジットがある場合、どちらかの枠を使い切ると残高と枠の回復時刻が強調されます。
 - **Codex 今日の詳細**：本機の Token カウンターを 5 秒ごとに差分読み込みし、入力、出力、キャッシュ入力、折りたたみ可能な「今日のモデル」を表示します。「今日の消費」は Mac の現地午前 0 時からアカウントごとに記録され、割合をクリックするとリセットカード使用前後の消費量を確認できます。
 - **Codex クレジット、アカウント履歴、アクティビティ**：「クレジットとリセットカード」に Credits 残高（`1 Credit = US$0.04`）と閲覧専用のリセットカード（利用可能枚数と有効期限）をまとめて表示。「アカウント履歴」では日・週・月・年別のクロスデバイス Token 合計、モデル名、Fast 表示、`credits` の重みに基づく比率を確認できます。「アカウントの活動」は昨日・直近 7 日・今月の概要、120 日間ヒートマップ、連続利用日数、累計 Token、最高日次量、最長の単一タスクを集約します。
 - **Antigravity の残量と今日の消費量**：ローカルの `agy` を呼び出して **Gemini**（5 時間・週間の 2 タイル）と **Claude & GPT**（3P コンパクトバー）の残量・リセット時刻を表示します。「今日の消費量」は現地午前 0 時からローカル計測し、**周期ごとに平滑化**して同一周期内の動的回復や周期リセットを処理します。プール行をクリックするとウィンドウ別の周期詳細を展開できます。
@@ -43,8 +43,8 @@ macOS 14 Sonoma 以降が必要です。Universal ビルドは Apple Silicon と
 手順：
 
 1. [GitHub Releases](https://github.com/JTXYH/codex-meter/releases/latest) から ZIP をダウンロードして展開し、`CodexMeter.app`（表示名は **AgentMeter**）を「アプリケーション」に移動します。
-2. アプリを起動してメニューバーのカプセルをクリックし、上部の Agent Dock で Codex と Antigravity を切り替えます。
-3. 右上のボタンで有効な全 Agent を更新、`PT` バッジで太平洋時間と現地時刻を確認、左下の歯車で設定、右下の電源ボタンで終了します。
+2. アプリを起動し、メニューバーのアイコンをクリックします。パネル上部の名前をクリックして Codex と Antigravity を切り替えます。
+3. 右上の更新ボタンで有効なすべての Agent を更新します。`PT` をクリックすると太平洋時間と現地時刻を比較できます。左下の歯車で設定を開き、右下の電源ボタンで終了します。
 4. 設定で手動起動、ログイン時に起動、Codex と連動する起動を選べます。後ろの 2 つは同時には使えません。Codex 連動にはパッケージ化されたアプリが必要で、macOS の「ログイン項目と機能拡張」でバックグラウンドヘルパーの許可が必要な場合があります。
 
 ビルドスクリプトは標準で ad-hoc 署名を使います。Apple の公証済みであることを意味しません。初回起動がブロックされた場合は、配布元と Release の SHA-256 チェックサムを確認してから、「システム設定 → プライバシーとセキュリティ」の「このまま開く」を使用してください。
@@ -66,7 +66,7 @@ macOS 14 Sonoma 以降が必要です。Universal ビルドは Apple Silicon と
 
 Codex の今日と過去の Token 統計は **UTC の日付境界**（週は UTC の月曜〜日曜）を共有し、本機の「今日」とアカウントの「昨日」が重複するのを防ぎます。履歴の今日分にも API 応答のみを使い、本機のリアルタイム値は加算しません。Codex・Antigravity の「今日の消費量」および Antigravity の 120 日間ステップヒートマップは Mac の**現地カレンダーと午前 0 時**を基準とし、リセット時刻とカード期限は Mac の現在タイムゾーンで表示します。
 
-API キーや Amazon Bedrock でのログインでは、ChatGPT アカウントの枠、モデル履歴、リセットカードを取得できない場合があります。API の反映遅延や項目不足もあり得ます。更新に失敗した場合は直前の成功データを保持し、初回失敗時は再試行を案内します。
+API キーや Amazon Bedrock でログインすると、ChatGPT のアカウント情報を一部取得できない場合があります。Codex の残量を取得できた場合はメニューバーとパネルに反映し、アカウント情報や履歴の取得に失敗した場合はパネル下部にその旨を表示します。履歴の取得に失敗したときは、同じアカウントとワークスペースであることを確認できた場合に限り前回の履歴を表示します。残量の取得に失敗したときは前回の値を保持し、初回は再試行ボタンを表示します。
 
 ## ローカル保存とプライバシー
 

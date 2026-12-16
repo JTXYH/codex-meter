@@ -8,7 +8,7 @@ A native macOS menu bar app for monitoring **Codex** and **Antigravity** quotas,
 
 AgentMeter evolved from Codex Meter and is an independent open-source project, unaffiliated with OpenAI or Google.
 
-[Download latest release](https://github.com/JTXYH/codex-meter/releases/latest) · [All releases](https://github.com/JTXYH/codex-meter/releases) · [Report an issue](https://github.com/JTXYH/codex-meter/issues)
+[Download latest release](https://github.com/JTXYH/codex-meter/releases/latest) · [What's new in v2.2.0](docs/releases/v2.2.0.md) · [All releases](https://github.com/JTXYH/codex-meter/releases) · [Report an issue](https://github.com/JTXYH/codex-meter/issues)
 
 ## Screenshots
 
@@ -16,14 +16,14 @@ Screenshots use demo data.
 
 | Codex panel | Antigravity panel |
 | --- | --- |
-| ![Codex panel](docs/images/panel-codex.png) | ![Antigravity panel](docs/images/panel-antigravity.png) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-codex-dark.png"><img src="docs/images/panel-codex.png" alt="Codex panel"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-antigravity-dark.png"><img src="docs/images/panel-antigravity.png" alt="Antigravity panel"></picture> |
 
-![Unified settings center](docs/images/settings.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png"><img src="docs/images/settings.png" alt="Unified settings center"></picture>
 
 ## Features
 
-- **Multi-agent panel and menu bar:** switch between **Codex** (emerald) and **Antigravity** (cobalt) from the top Agent Dock. The header wash, active card border, progress bars, and settings center follow the active agent, with system, light, and dark appearance support. The menu bar displays horizontal progress capsules and remaining percentages for **Codex only**, **Antigravity only**, or **Codex + AGY (Gemini first)**, with adjustable icon size (12–22 pt) and red alerts below 30% or on error.
-- **Codex quota and reset times:** shows the remaining 5-hour allowance and reset time, falling back to the weekly window when needed, along with a weekly remaining strip. Customize the available, low-quota, and waiting-for-reset status messages. The card lists available credits in reserve. If you reach either quota limit and still have credits, it highlights your balance and shows when your subscription quota resets.
+- **Multi-agent panel and menu bar** — Click **Codex** or **Antigravity** in the header to switch panels, or hover over either name to preview its quota. The panel stays clear of the Dock and supports system, light and dark appearances. The menu bar can show progress bars and percentages for one or both agents, with Gemini first for Antigravity. Adjust the icon size from 12 to 22 pt. A red fill means less than 30% remains. A red outline indicates a failed reading.
+- **Codex quota and reset times** — The main percentage shows how much of your five-hour quota remains, with the weekly percentage below. If only the weekly quota is available, it takes the main spot. You can customize the status messages for available, low and exhausted quota. The card lists any reserve credits. When you reach either limit, it highlights the available balance and the time your subscription quota resets.
 - **Codex today’s details:** reads local token counters incrementally every 5 seconds with input, output, cached input, and collapsible *Today’s models*. *Used today* tracks quota from local midnight on your Mac per account; click the percentage to see usage before and after a reset card.
 - **Codex credits, history, and activity:** *Credits & reset cards* combines extra Credits (`1 Credit = US$0.04`) with read-only reset cards and per-card expiries. *Account history* covers daily, weekly, monthly, and yearly cross-device token totals with model names, Fast labels, and `credits`-weight shares. *Account activity* combines yesterday, last 7 days, and this month totals, a 120-day heatmap, current streak, lifetime tokens, peak day, and longest single task.
 - **Antigravity quota and daily consumption:** runs `agy usage --json` to display **Gemini** (5-hour and weekly tiles) and **Claude & GPT** (3P compact strip) remaining quotas and reset times. *Quota used today* tracks local consumption from midnight and **smooths by cycle** to handle mid-cycle dynamic rebounds and cycle resets; click a pool row to inspect per-window cycle details.
@@ -43,8 +43,8 @@ Requires macOS 14 Sonoma or later. Universal builds support Apple Silicon and In
 Steps:
 
 1. Download the ZIP from [GitHub Releases](https://github.com/JTXYH/codex-meter/releases/latest), extract it, and move `CodexMeter.app` (displayed as **AgentMeter**) to Applications.
-2. Open the app, click the menu bar capsules to open the panel, and switch between Codex and Antigravity using the top Agent Dock.
-3. Use the top-right button to refresh all enabled agents, the `PT` pill to check Pacific and local time, the bottom-left gear for settings, and the bottom-right power button to quit.
+2. Open the app and click the menu bar indicator. Click a name in the panel header to switch between Codex and Antigravity.
+3. Click the refresh button at the top right to update all enabled agents, or click `PT` to compare Pacific and local time. The gear at the bottom left opens Settings. The power button at the bottom right quits the app.
 4. Choose manual startup, launch at login, or follow Codex in settings. The last two options are mutually exclusive. Following Codex requires the packaged app and may require allowing its background helper in macOS Login Items & Extensions.
 
 The build script uses ad-hoc signing by default; this does not imply Apple notarization. If macOS blocks the first launch, verify the release source and SHA-256 checksum before using Open Anyway in System Settings → Privacy & Security.
@@ -66,7 +66,7 @@ Release builds offer Check for Updates under About & Updates and check automatic
 
 Codex today’s token counts and account token history share **UTC day boundaries** (weeks run Monday through Sunday in UTC) to avoid overlapping local “today” with account “yesterday.” Historical totals use only the account response and never add local live counts. Codex and Antigravity *Quota used today* and the Antigravity 120-day steps heatmap use your Mac’s **local calendar and midnight**. Reset and expiry times use your Mac’s current time zone.
 
-API key or Amazon Bedrock sign-ins may not expose ChatGPT account limits, model history, or reset cards. Account responses may arrive late or omit fields. Failed refreshes retain the last successful data; an initial failure offers a retry.
+Some ChatGPT account data may be unavailable when you sign in with an API key or Amazon Bedrock. The menu bar and panel show the latest quota whenever Codex returns a valid reading. The footer flags missing account details or history. If a history request fails, the previous history stays visible only when AgentMeter can confirm the same account and workspace. If the quota request fails, the app keeps the last reading or offers a retry on first load.
 
 ## Local storage and privacy
 

@@ -95,12 +95,15 @@ struct DailyTokenUsage: Identifiable, Equatable, Sendable {
 }
 
 struct CodexUsageSnapshot: Equatable, Sendable {
+    enum FailedRead: Hashable, Sendable { case account, history }
+
     let fetchedAt: Date
-    let account: CodexAccount?
+    var account: CodexAccount?
     let rateLimitBuckets: [RateLimitBucket]
-    let usageSummary: TokenUsageSummary?
-    let dailyUsage: [DailyTokenUsage]
+    private(set) var usageSummary: TokenUsageSummary?
+    private(set) var dailyUsage: [DailyTokenUsage]
     let resetCredits: RateLimitResetCredits?
+    var failedReads: Set<FailedRead> = []
 
     init(fetchedAt: Date, account: CodexAccount?, rateLimitBuckets: [RateLimitBucket],
          usageSummary: TokenUsageSummary?, dailyUsage: [DailyTokenUsage],
@@ -111,6 +114,18 @@ struct CodexUsageSnapshot: Equatable, Sendable {
         self.usageSummary = usageSummary
         self.dailyUsage = dailyUsage
         self.resetCredits = resetCredits
+    }
+
+    func preservingHistory(from previous: Self?) -> Self {
+        // A successful empty history is authoritative. Neither a missing
+        // account nor an email alone proves this is the same workspace.
+        guard failedReads.contains(.history), let previous, let account,
+              account.accountID?.isEmpty == false,
+              account.usageIdentity == previous.account?.usageIdentity else { return self }
+        var updated = self
+        updated.usageSummary = previous.usageSummary
+        updated.dailyUsage = previous.dailyUsage
+        return updated
     }
 
     // Select one bucket before choosing windows; different buckets have independent quotas.

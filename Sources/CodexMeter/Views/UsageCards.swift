@@ -1,34 +1,60 @@
 import SwiftUI
 
+struct CodexAccountLine: View {
+    @EnvironmentObject private var settings: AppSettings
+    let account: CodexAccount
+    @Binding var emailRevealed: Bool
+
+    var body: some View {
+        let email = account.email ?? ""
+        let plan = account.planType?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !email.isEmpty || !plan.isEmpty {
+            HStack(spacing: 8) {
+                if !email.isEmpty { emailButton(email) }
+                Spacer(minLength: 0)
+                if !plan.isEmpty {
+                    PanelBadge(text: plan.uppercased(), tone: .brand)
+                        .lineLimit(1)
+                        .layoutPriority(1)
+                }
+            }
+        }
+    }
+
+    private func emailButton(_ email: String) -> some View {
+        let value = emailRevealed ? email : EmailPrivacy.masked(email)
+        let label = L10n.text(emailRevealed ? .hideEmail : .showEmail, language: settings.language)
+        return Button { emailRevealed.toggle() } label: {
+            HStack(spacing: 5) {
+                Text(value).lineLimit(1).truncationMode(.middle)
+                Image(systemName: emailRevealed ? "eye.slash" : "eye").accessibilityHidden(true)
+            }
+            .meterText(.detail, size: 12, weight: .medium)
+            .foregroundStyle(Color.meterSecondary)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PanelPressStyle(radius: 4))
+        .help(emailRevealed ? email : label)
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
+        .accessibilityIdentifier("panel-email")
+    }
+}
+
 struct CodexQuotaCard: View {
     @EnvironmentObject private var store: UsageStore
     @EnvironmentObject private var settings: AppSettings
+    @Binding var emailRevealed: Bool
 
     var body: some View {
         let snapshot = store.snapshot
-        let language = settings.language
         let presentation = CodexQuotaPresentation(snapshot: snapshot)
         let active = presentation?.active
-        PanelCard(hero: true, heroWash: active == nil ? nil : .amberWash, heroRing: active == nil ? nil : .amberRing) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 7) {
-                    Text(AgentL10n.text(.codexQuota, language)).meterText(.title, size: 13, weight: .semibold)
-                    if let plan = snapshot?.account?.displayPlan {
-                        PanelBadge(text: plan.uppercased(), tone: active == nil ? .brand : .neutral)
-                    }
-                    if active != nil {
-                        PanelBadge(text: RedesignL10n.text(.creditBadge, language: language), tone: .amber)
-                    }
-                    Spacer(minLength: 0)
-                    if let active {
-                        Text(MeterFormatters.quotaTitle(for: active.limitingWindow, language: language) + " 0%")
-                            .meterText(.detail, size: 10.5).foregroundStyle(Color.amberText)
-                    } else if let window = snapshot?.quotaCardPrimaryWindow {
-                        Text(MeterFormatters.quotaTitle(for: window, language: language))
-                            .meterText(.detail, size: 10.5).foregroundStyle(Color.meterSecondary)
-                    }
+        PanelCard(glass: true, hero: active != nil, heroWash: .amberWash, heroRing: .amberRing) {
+            VStack(alignment: .leading, spacing: 8) {
+                if let account = snapshot?.account {
+                    CodexAccountLine(account: account, emailRevealed: $emailRevealed)
                 }
-                .lineLimit(1).minimumScaleFactor(0.65)
                 if let active {
                     activeBalance(active)
                 } else if let window = snapshot?.quotaCardPrimaryWindow {
@@ -54,8 +80,23 @@ struct CodexQuotaCard: View {
         let exhausted = active.bothExhausted
             ? RedesignL10n.text(.subscriptionExhausted, language: language)
             : RedesignL10n.exhaustedWindow(active.limitingWindow, language: language)
+        let limit = HStack(spacing: 5) {
+            Circle().fill(Color.amberAccent).frame(width: 6, height: 6).accessibilityHidden(true)
+            Text(exhausted + " · 0%").meterText(.detail, size: 11, weight: .semibold)
+        }
+        let recovery = HStack(spacing: 5) {
+            if let weekly = active.remainingWeekly {
+                Text(RedesignL10n.text(.weeklyRemaining, language: language) + " " + panelPercent(weekly.remainingPercent))
+                    .meterText(.detail, size: 11, weight: .semibold)
+                Text(RedesignL10n.reset(weekly.resetsAt, language: language, includeTime: false))
+                    .meterText(.detail, size: 10)
+                    .help(RedesignL10n.reset(weekly.resetsAt, language: language))
+            } else {
+                Text(RedesignL10n.text(.resumeSubscription, language: language)).meterText(.detail, size: 10.5)
+            }
+        }
 
-        return VStack(spacing: 10) {
+        return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .bottom, spacing: 10) {
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     if case .amount = active.balance {
@@ -71,31 +112,29 @@ struct CodexQuotaCard: View {
                     Text(reset).meterText(.detail, size: 10.5).foregroundStyle(Color.meterSecondary)
                 }
             }
+            .lineLimit(1).minimumScaleFactor(0.6)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(status)
             .accessibilityValue([amount, exhausted, reset].joined(separator: ", "))
 
-            HStack(spacing: 5) {
-                Circle().fill(Color.amberAccent).frame(width: 6, height: 6).accessibilityHidden(true)
-                Text(exhausted).meterText(.detail, size: 11, weight: .semibold)
-                Spacer(minLength: 0)
-                if let weekly = active.remainingWeekly {
-                    Text(RedesignL10n.text(.weeklyRemaining, language: language) + " " + panelPercent(weekly.remainingPercent))
-                        .meterText(.detail, size: 11, weight: .semibold)
-                    Text(RedesignL10n.reset(weekly.resetsAt, language: language, includeTime: false))
-                        .meterText(.detail, size: 10)
-                        .help(RedesignL10n.reset(weekly.resetsAt, language: language))
-                } else {
-                    Text(RedesignL10n.text(.resumeSubscription, language: language)).meterText(.detail, size: 10.5)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 5) {
+                    limit.fixedSize()
+                    Spacer(minLength: 0)
+                    recovery.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    limit
+                    recovery.padding(.leading, 11)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(Color.amberText)
             .padding(.vertical, 8).padding(.horizontal, 11)
             .background(Color.amberStripBackground, in: RoundedRectangle(cornerRadius: 10))
             .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.amberStripBorder, lineWidth: 1) }
             .accessibilityElement(children: .combine)
         }
-        .lineLimit(1).minimumScaleFactor(0.6)
     }
 
     private func reserveStrip(_ balance: CreditBalance) -> some View {
@@ -104,11 +143,9 @@ struct CodexQuotaCard: View {
         return HStack(spacing: 7) {
             Text(label).meterText(.detail, size: 11).foregroundStyle(Color.meterSecondary)
             Spacer(minLength: 0)
-            Text(amount).meterText(.value, size: 12, weight: .bold, monospaced: true)
+            Text(amount).meterText(.value, size: 15, weight: .bold)
         }
         .lineLimit(1).minimumScaleFactor(0.65)
-        .padding(.vertical, 5).padding(.horizontal, 11)
-        .background(Color.meterControl, in: RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(amount)
@@ -117,22 +154,38 @@ struct CodexQuotaCard: View {
     private func windowBody(_ window: RateLimitWindow) -> some View {
         let language = settings.language
         let percent = window.remainingPercent
-        return VStack(spacing: 8) {
-            HStack(alignment: .bottom, spacing: 10) {
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text(panelPercent(percent).dropLast())
-                        .meterText(.value, size: 35, weight: .bold)
-                        .tracking(-1.5)
-                        .foregroundStyle(percent < 30 ? Color.meterDanger : Color.meterPrimary)
-                    Text("%").meterText(.detail, size: 15, weight: .semibold).foregroundStyle(Color.meterSecondary)
-                }.fixedSize()
-                Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 3) {
-                    Text(settings.quotaStatusMessages.text(for: QuotaStatus(remainingPercent: percent), language: language))
-                        .meterText(.title, size: 12, weight: .semibold)
-                        .multilineTextAlignment(.trailing)
-                    Text(RedesignL10n.reset(window.resetsAt, language: language))
-                        .meterText(.detail, size: 10.5).foregroundStyle(Color.meterSecondary)
+        let label = MeterFormatters.quotaRemainingTitle(for: window, language: language)
+        let figure = HStack(alignment: .firstTextBaseline, spacing: 2) {
+            Text(panelPercent(percent).dropLast())
+                .meterText(.value, size: 44, weight: .bold)
+                .tracking(-2)
+                .foregroundStyle(percent < 30 ? Color.meterDanger : Color.meterPrimary)
+            Text("%").meterText(.detail, size: 15, weight: .semibold).foregroundStyle(Color.meterSecondary)
+            Text(label).meterText(.detail, size: 12.5, weight: .medium)
+                .foregroundStyle(Color.meterSecondary)
+                .padding(.leading, 5)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(panelPercent(percent))
+        let status = Text(settings.quotaStatusMessages.text(for: QuotaStatus(remainingPercent: percent), language: language))
+            .meterText(.title, size: 13, weight: .semibold)
+        let reset = Text(RedesignL10n.reset(window.resetsAt, language: language))
+            .meterText(.detail, size: 10.5).foregroundStyle(Color.meterSecondary)
+        return VStack(alignment: .leading, spacing: 6) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .bottom, spacing: 10) {
+                    figure.fixedSize()
+                    Spacer(minLength: 0)
+                    VStack(alignment: .trailing, spacing: 3) {
+                        status
+                        reset
+                    }.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    figure
+                    status
+                    reset
                 }
             }
             PanelBar(percent: percent, brand: .codex)
@@ -145,16 +198,15 @@ struct CodexQuotaCard: View {
             Text(RedesignL10n.text(.weeklyRemaining, language: language))
                 .meterText(.detail, size: 11.5).foregroundStyle(Color.meterSecondary)
             Spacer(minLength: 0)
-            Text(panelPercent(weekly.remainingPercent))
-                .meterText(.value, size: 14, weight: .bold, monospaced: true)
-                .foregroundStyle(weekly.remainingPercent < 30 ? Color.meterDanger : Color.meterPrimary)
             Text(RedesignL10n.reset(weekly.resetsAt, language: language, includeTime: false))
                 .meterText(.detail, size: 10).foregroundStyle(Color.meterSecondary)
                 .multilineTextAlignment(.trailing)
                 .help(RedesignL10n.reset(weekly.resetsAt, language: language))
+            Text(panelPercent(weekly.remainingPercent))
+                .meterText(.value, size: 14, weight: .bold, monospaced: true)
+                .foregroundStyle(weekly.remainingPercent < 30 ? Color.meterDanger : Color.meterPrimary)
+                .fixedSize()
         }
-        .padding(.vertical, 8).padding(.horizontal, 11)
-        .background(Color.meterControl, in: RoundedRectangle(cornerRadius: 10))
     }
 
     @ViewBuilder private var unavailable: some View {
@@ -167,10 +219,14 @@ struct CodexQuotaCard: View {
         } else {
             let detail = store.refreshErrorMessage ?? (store.snapshot?.account == nil
                 ? RedesignL10n.text(.signInHint, language: language) : L10n.text(.noQuotaExplanation, language: language))
-            VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
                 Text(detail).meterText(.detail, size: 11).foregroundStyle(Color.meterSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
                 Button(L10n.text(.retry, language: language)) { Task { await store.refresh() } }
-                    .buttonStyle(SettingsButtonStyle(kind: .link))
+                    .buttonStyle(.link)
+                    .foregroundStyle(AgentKind.codex.accent)
+                    .fixedSize()
             }.padding(.vertical, 4)
         }
     }
@@ -187,8 +243,10 @@ struct TokenActivityCard: View {
         let language = settings.language
         let usage = store.hasLoadedLocalTodayUsage ? store.localTodayUsage : nil
         let rows = store.modelUsage(.day, containing: Date())
+        let sizes = settings.fontSettings.sizes(for: .tokenActivity)
+        let columns = sizes.detail >= 12 || sizes.value >= 20 ? 2 : 4
 
-        PanelCard {
+        PanelCard(glass: true) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 7) {
                     Text(L10n.text(.todayDetails, language: language)).meterText(.title, size: 13, weight: .semibold)
@@ -202,14 +260,14 @@ struct TokenActivityCard: View {
                     }
                 }
                 PanelTokenNumber(value: usage?.totalTokens, size: 28, unitSize: 13, showsTokenUnit: true)
-                HStack(spacing: 6) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 6) {
                     metric(.input, usage?.inputTokens)
                     metric(.output, usage?.outputTokens)
                     metric(.cached, usage?.cachedInputTokens)
                     DailyQuotaMetric(usage: store.dailyQuota, expanded: $quotaExpanded)
                 }
                 if quotaExpanded { DailyQuotaDetails(usage: store.dailyQuota) }
-                PanelRule()
+                Divider()
                 Button {
                     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) { modelsExpanded.toggle() }
                 } label: {

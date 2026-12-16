@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct PacificClockPill: View {
+struct PacificClockButton: View {
     @EnvironmentObject private var settings: AppSettings
     let isOpen: Bool
     let toggle: () -> Void
@@ -9,15 +9,13 @@ struct PacificClockPill: View {
         TimelineView(.periodic(from: Calendar.current.startOfMinute(), by: 60)) { context in
             let readout = PacificClockReadout(date: context.date, language: settings.language)
             Button(action: toggle) {
-                HStack(spacing: 4.5) {
-                    Text("PT").meterText(.detail, size: 9, weight: .semibold).foregroundStyle(Color.meterSecondary)
-                    Text(readout.pacificTime.prefix(5)).meterText(.value, size: 10, weight: .semibold, monospaced: true)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text("PT").meterText(.detail, size: 10, weight: .medium).foregroundStyle(Color.meterSecondary)
+                    Text(readout.pacificTime.prefix(5)).meterText(.value, size: 12, weight: .medium)
                 }
-                .padding(.horizontal, 7).padding(.vertical, 4)
-                .background(Color.meterCard, in: RoundedRectangle(cornerRadius: 7.5))
-                .overlay { RoundedRectangle(cornerRadius: 7.5).strokeBorder(Color.meterBorder) }
+                .padding(.horizontal, 7)
             }
-            .buttonStyle(PanelPressStyle())
+            .buttonStyle(PanelToolbarButtonStyle(isSelected: isOpen))
             .help(SettingsCopy.text("pacificClock", language: settings.language))
             .accessibilityLabel(SettingsCopy.text("pacificClock", language: settings.language))
             .accessibilityValue(readout.accessibilityValue)
@@ -40,9 +38,7 @@ struct PacificClockPopover: View {
         }
         .padding(.horizontal, 13).padding(.vertical, 12)
         .frame(width: 244)
-        .background(Color.meterCard, in: RoundedRectangle(cornerRadius: 13))
-        .overlay { RoundedRectangle(cornerRadius: 13).strokeBorder(Color.meterBorderStrong) }
-        .shadow(color: .black.opacity(0.17), radius: 13, y: 6)
+        .fixedSize(horizontal: false, vertical: true)
         .meterTypography(for: .pacificClock)
         .accessibilityIdentifier("pacific-clock-popover")
     }
@@ -61,7 +57,7 @@ struct PacificClockPopover: View {
                     Text(readout.pacificTime).meterText(.value, size: 22, weight: .bold, monospaced: true)
                     Text(readout.timeZoneAbbreviation).meterText(.detail, size: 10).foregroundStyle(Color.meterSecondary)
                 }
-                PanelRule()
+                Divider()
                 HStack {
                     Text(SettingsCopy.text("localTime", language: language)).foregroundStyle(Color.meterSecondary)
                     Spacer(minLength: 4)

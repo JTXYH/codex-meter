@@ -3,7 +3,10 @@ import Combine
 import Foundation
 
 @MainActor
-final class UsageStore: ObservableObject {
+final class UsageStore: ObservableObject, AgentProvider {
+    var kind: AgentKind { .codex }
+    var lastSuccessfulRefresh: Date? { hasLoadedRemoteSnapshot ? snapshot?.fetchedAt : nil }
+
     static let shared: UsageStore = {
 #if DEBUG
         if ProcessInfo.processInfo.environment["CODEX_METER_DEMO"] == "1" {
@@ -312,7 +315,8 @@ final class UsageStore: ObservableObject {
         async let localRefresh: Void = refreshLocalUsage()
 
         do {
-            let updated = try await loader.fetchSnapshot()
+            let fetched = try await loader.fetchSnapshot()
+            let updated = fetched.preservingHistory(from: snapshot)
             let quota: DailyQuotaUsage?
             if Calendar.current.isDateInToday(started) {
                 quota = await Task.detached(priority: .utility) { [quotaDatabase] in

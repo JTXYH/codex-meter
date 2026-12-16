@@ -26,6 +26,14 @@ enum MeterFormatters {
         }
     }
 
+    static func quotaRemainingTitle(for window: RateLimitWindow, language: AppLanguage) -> String {
+        switch window.windowDurationMinutes {
+        case 10_080: RedesignL10n.text(.weeklyRemaining, language: language)
+        case 300: AgentL10n.text(.fiveHourRemaining, language)
+        default: quotaTitle(for: window, language: language)
+        }
+    }
+
     static func quotaTitle(
         for window: RateLimitWindow,
         language: AppLanguage = .simplifiedChinese

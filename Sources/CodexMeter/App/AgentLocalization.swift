@@ -3,8 +3,9 @@ import Foundation
 enum AgentL10n {
     enum Key {
         case codexQuota, antigravityQuota, geminiQuota, assets, history, activity, localActivity, sessions, consumption
-        case fiveHours, weekly, twoPools, available, full, low, untouched, refreshAll, lastUpdated
+        case fiveHours, fiveHourRemaining, weekly, twoPools, available, full, low, untouched, refreshAll, lastUpdated
         case cliMissing, cliFailed, timedOut, invalidQuota, readingQuota, localMissing, localFailed, partialLocal
+        case accountNotUpdated, historyNotUpdated, quotaOnly
         case tracking, midnight, localReadOnly, totalSessions, totalSteps, cacheSize, desktop, steps, untitled, noSessions
         case menuSource, onlyCodex, onlyAntigravity, both, antigravityEnabled, agyPath, autoDetect
         case todayModels, acrossDevices, noReading, missingDay, updating, yesterday, save
@@ -34,6 +35,7 @@ enum AgentL10n {
         case .sessions: return line("最近会话", "最近的對話", "Recent conversations", "最近の会話", "최근 대화", "Conversaciones recientes")
         case .consumption: return line("今日额度消耗", "今日額度消耗", "Quota used today", "今日の消費量", "오늘 사용한 할당량", "Cuota consumida hoy")
         case .fiveHours: return line("5 小时", "5 小時", "5 hours", "5 時間", "5시간", "5 horas")
+        case .fiveHourRemaining: return line("5 小时剩余", "5 小時剩餘", "5-hour quota left", "5 時間の残り", "5시간 잔여량", "Restante (5 h)")
         case .weekly: return line("本周", "本週", "Weekly", "今週", "이번 주", "Semanal")
         case .twoPools: return line("2 池", "2 池", "2 pools", "2 枠", "2개 그룹", "2 grupos")
         case .available: return line("可用", "可用", "Available", "利用可能", "사용 가능", "Disponible")
@@ -42,6 +44,9 @@ enum AgentL10n {
         case .untouched: return line("未消耗", "未消耗", "Unused", "未使用", "사용 전", "Sin uso")
         case .refreshAll: return line("刷新全部", "重新整理全部", "Refresh all", "すべて更新", "모두 새로 고침", "Actualizar todo")
         case .lastUpdated: return line("更新于", "更新於", "Updated", "更新", "업데이트", "Actualizado")
+        case .accountNotUpdated: return line("额度已更新 · 账号信息暂缺", "額度已更新 · 帳號資訊暫缺", "Quota updated · Account unavailable", "残量を更新 · アカウント情報なし", "할당량 업데이트됨 · 계정 정보 없음", "Cuota actualizada · Cuenta no disponible")
+        case .historyNotUpdated: return line("额度已更新 · 历史未更新", "額度已更新 · 歷史未更新", "Quota updated · History not updated", "残量を更新 · 履歴は未更新", "할당량 업데이트됨 · 기록 미갱신", "Cuota actualizada · Historial sin actualizar")
+        case .quotaOnly: return line("仅更新了额度", "僅更新額度", "Only quota updated", "残量のみ更新", "할당량만 업데이트됨", "Solo se actualizó la cuota")
         case .cliMissing: return line("找不到 agy。请安装 Antigravity CLI，或在设置中指定路径。", "找不到 agy。請安裝 Antigravity CLI，或在設定中指定路徑。", "Install the Antigravity CLI or set the path to agy in Settings.", "Antigravity CLI をインストールするか、設定で agy のパスを指定してください。", "Antigravity CLI를 설치하거나 설정에서 agy 경로를 지정하세요.", "Instala la CLI de Antigravity o indica la ruta de agy en Ajustes.")
         case .cliFailed: return line("读取额度失败。请确认 agy 已登录，再重试。", "讀取額度失敗。請確認 agy 已登入，再試一次。", "Couldn’t read quotas. Check that you’re signed in to agy and try again.", "残量を取得できません。agy にログインしてから再試行してください。", "할당량을 가져오지 못했습니다. agy 로그인 상태를 확인한 후 다시 시도하세요.", "No se pudo leer la cuota. Comprueba que has iniciado sesión en agy y vuelve a intentarlo.")
         case .timedOut: return line("读取 Antigravity 额度超时。", "讀取 Antigravity 額度逾時。", "The Antigravity quota request timed out.", "Antigravity の残量取得がタイムアウトしました。", "Antigravity 할당량 요청 시간이 초과됐습니다.", "Se agotó el tiempo de espera de la cuota de Antigravity.")

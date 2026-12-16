@@ -56,11 +56,6 @@ protocol AgentProvider: AnyObject, Sendable {
     func refresh() async
 }
 
-extension UsageStore: AgentProvider {
-    var kind: AgentKind { .codex }
-    var lastSuccessfulRefresh: Date? { hasLoadedRemoteSnapshot ? snapshot?.fetchedAt : nil }
-}
-
 @MainActor
 func refreshAgents(_ providers: [any AgentProvider], enabled: [AgentKind]) async {
     await withTaskGroup(of: Void.self) { group in

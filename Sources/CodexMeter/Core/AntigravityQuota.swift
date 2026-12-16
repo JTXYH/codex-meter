@@ -130,7 +130,8 @@ protocol AntigravityQuotaLoading: Sendable {
 }
 
 struct AntigravityCLI: AntigravityQuotaLoading {
-    var timeout: TimeInterval = 20
+    // CLI startup and the remote read together can exceed 30 seconds.
+    var timeout: TimeInterval = 45
 
     func fetchQuota(executablePath: String) async throws -> AntigravityQuota {
         // Process and pipe waits belong on a worker queue, outside Swift's cooperative executor.
