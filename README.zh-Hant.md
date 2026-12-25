@@ -6,7 +6,7 @@
 
 原生 macOS 選單列工具，統一查看 **Codex** 與 **Antigravity** 帳號額度、跨裝置用量、本機即時 Token 與本機對話活躍度。點選選單列項目即可開啟面板。
 
-AgentMeter 由 Codex Meter 升級演進而來，是獨立開源專案，與 OpenAI 及 Google 均無隸屬關係。
+AgentMeter 由 Codex Meter 升級演進而來，是獨立專案，與 OpenAI 及 Google 均無隸屬關係。
 
 [下載最新版本](https://github.com/JTXYH/codex-meter/releases/latest) · [v2.2.0 更新說明](docs/releases/v2.2.0.md) · [所有版本](https://github.com/JTXYH/codex-meter/releases) · [回報問題](https://github.com/JTXYH/codex-meter/issues)
 
@@ -105,4 +105,4 @@ swift test
 
 ## 授權
 
-[MIT License](LICENSE)
+本專案採用 [MIT + No Capture License (MITNC-1.1)](LICENSE)。原始碼公開，授權條款第 2 條列明了哪些對象不在授權範圍內。第三方相依套件遵循各自的授權條款。

@@ -32,4 +32,4 @@ npx wrangler deploy
 
 Publishing a new release does not require redeploying this Worker. It reads the repository's latest release automatically.
 
-See the [app README](../../README.en.md), [release guide](../../docs/releasing.md) and [MIT License](../../LICENSE).
+See the [app README](../../README.en.md), [release guide](../../docs/releasing.md) and [MITNC-1.1 license](../../LICENSE).

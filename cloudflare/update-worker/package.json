@@ -1,7 +1,7 @@
 {
   "name": "codex-meter-update-worker",
   "version": "1.0.0",
-  "license": "MIT",
+  "license": "SEE LICENSE IN ../../LICENSE",
   "private": true,
   "type": "module",
   "scripts": {

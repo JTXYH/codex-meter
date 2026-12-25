@@ -6,7 +6,7 @@
 
 A native macOS menu bar app for monitoring **Codex** and **Antigravity** quotas, cross-device Codex usage, live local token counts, and local Antigravity activity. Click the menu bar item to open the panel.
 
-AgentMeter evolved from Codex Meter and is an independent open-source project, unaffiliated with OpenAI or Google.
+AgentMeter evolved from Codex Meter and is an independent project, unaffiliated with OpenAI or Google.
 
 [Download latest release](https://github.com/JTXYH/codex-meter/releases/latest) · [What's new in v2.2.0](docs/releases/v2.2.0.md) · [All releases](https://github.com/JTXYH/codex-meter/releases) · [Report an issue](https://github.com/JTXYH/codex-meter/issues)
 
@@ -105,4 +105,4 @@ See the [release guide](docs/releasing.md) for packaging and signing. Earlier 1.
 
 ## License
 
-[MIT License](LICENSE)
+AgentMeter is licensed under the [MIT + No Capture License (MITNC-1.1)](LICENSE). The source code is public. Section 2 defines which parties are excluded from the license. Third-party dependencies retain their respective licenses.

@@ -6,7 +6,7 @@
 
 **Codex**와 **Antigravity**의 남은 할당량, 기기 간 Codex 사용 기록, 이 Mac의 실시간 Token 수, 로컬 Antigravity 활동을 한곳에서 확인하는 네이티브 macOS 메뉴 막대 앱입니다. 메뉴 막대 항목을 클릭하면 패널이 열립니다.
 
-AgentMeter는 Codex Meter에서 발전한 독립 오픈 소스 프로젝트이며 OpenAI 및 Google과 제휴하지 않았습니다.
+AgentMeter는 Codex Meter에서 발전한 독립 프로젝트이며 OpenAI 및 Google과 제휴하지 않았습니다.
 
 [최신 버전 다운로드](https://github.com/JTXYH/codex-meter/releases/latest) · [v2.2.0 변경 사항](docs/releases/v2.2.0.md) · [모든 릴리스](https://github.com/JTXYH/codex-meter/releases) · [문제 신고](https://github.com/JTXYH/codex-meter/issues)
 
@@ -105,4 +105,4 @@ swift test
 
 ## 라이선스
 
-[MIT License](LICENSE)
+AgentMeter에는 [MIT + No Capture License (MITNC-1.1)](LICENSE)이 적용됩니다. 소스 코드는 공개되어 있습니다. 라이선스가 적용되지 않는 대상은 제2조에 명시되어 있습니다. 타사 의존성에는 각각의 라이선스가 적용됩니다.
